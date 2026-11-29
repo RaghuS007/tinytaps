@@ -88,6 +88,15 @@ test.describe('site pages', () => {
     await expect.poll(() => page.evaluate(() => window.__copied)).toBe(new URL(page.url()).origin + '/');
   });
 
+  test('fonts load via <link>, never CSS @import (Chrome mis-parses @import split across CDN chunks)', async ({ page, request }) => {
+    for (const p of ['/index.html', '/play.html', '/tips.html', '/about.html']) {
+      expect(await (await request.get(p)).text(), p).not.toMatch(/@import/);
+    }
+    await page.goto('/');
+    await expect.poll(() => page.evaluate(async () => { await document.fonts.ready; return document.fonts.check('16px Inter'); }),
+      { timeout: 10000 }).toBe(true);
+  });
+
   test('manifest and icons are served', async ({ request }) => {
     const m = await request.get('/manifest.json');
     expect(m.ok()).toBeTruthy();
