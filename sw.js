@@ -1,72 +1,62 @@
-const CACHE = 'tinytaps-v11';
-const isLocal = location.hostname === 'localhost' || 
-                location.hostname === '127.0.0.1' || 
-                location.hostname.startsWith('192.168.') || 
-                location.hostname.startsWith('10.') || 
-                location.hostname.startsWith('127.') || 
-                location.hostname.endsWith('.local') ||
-                location.hostname === '[::1]';
+// TinyTaps service worker.
+// Bump CACHE whenever the precache list or caching strategy changes.
+const CACHE = 'tinytaps-v12';
 
+// Real files only. The server (.htaccess) also serves clean URLs (/play, /tips, /about)
+// by internal rewrite — no redirects — so precaching never hits a 301.
 const ASSETS = [
-  '/',
-  ...(isLocal ? ['/index.html', '/play.html', '/tips.html', '/about.html'] : ['/play', '/tips', '/about']),
-  '/manifest.json',
-  '/icon-192.png',
-  '/icon-512.png'
+  '/', '/index.html', '/play.html', '/tips.html', '/about.html',
+  '/manifest.json', '/icon-192.png', '/icon-512.png'
 ];
 
+const CLEAN = { '/play': '/play.html', '/tips': '/tips.html', '/about': '/about.html' };
+
 self.addEventListener('install', e => {
-  e.waitUntil(
-    caches.open(CACHE)
-      .then(c => c.addAll(ASSETS))
-      .then(() => self.skipWaiting())
-  );
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
   e.waitUntil(
-    caches.keys().then(keys => {
-      return Promise.all(
-        keys.filter(k => k !== CACHE).map(k => caches.delete(k))
-      );
-    }).then(() => self.clients.claim())
+    caches.keys()
+      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+      .then(() => self.clients.claim())
   );
 });
 
+function cacheKey(url) {
+  const p = url.pathname.replace(/\/+$/, '') || '/';
+  return CLEAN[p] || p;
+}
+
+function saveOk(key, res) {
+  // Only cache complete, same-origin, non-redirected successes.
+  if (res && res.status === 200 && res.type === 'basic' && !res.redirected) {
+    const copy = res.clone();
+    caches.open(CACHE).then(c => c.put(key, copy));
+  }
+  return res;
+}
+
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET') return;
-  const url = new URL(e.request.url);
-  if (url.origin !== location.origin) return; // never cache the presence worker
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin !== location.origin) return; // never touch the presence worker
 
-  let path = url.pathname;
+  const key = cacheKey(url);
 
-  // Normalise clean URLs and HTML extensions based on environment
-  if (isLocal) {
-    if (path === '/') path = '/index.html';
-    else if (path === '/play') path = '/play.html';
-    else if (path === '/tips') path = '/tips.html';
-    else if (path === '/about') path = '/about.html';
-  } else {
-    if (path === '/index.html') path = '/';
-    else if (path === '/play.html') path = '/play';
-    else if (path === '/tips.html') path = '/tips';
-    else if (path === '/about.html') path = '/about';
+  // Pages: network-first so new deploys appear immediately; cache is the offline fallback.
+  if (req.mode === 'navigate') {
+    e.respondWith(
+      fetch(req)
+        .then(res => saveOk(key, res))
+        .catch(() => caches.match(key).then(hit => hit || caches.match('/play.html')))
+    );
+    return;
   }
 
+  // Static assets: cache-first, populate on miss.
   e.respondWith(
-    caches.match(path).then(hit => {
-      if (hit) return hit;
-      return fetch(e.request).then(res => {
-        if (res && res.status === 200) {
-          const copy = res.clone();
-          caches.open(CACHE).then(c => c.put(e.request, copy));
-        }
-        return res;
-      }).catch(() => {
-        return caches.match(isLocal ? '/play.html' : '/play').then(fallback => {
-          return fallback || Response.error();
-        });
-      });
-    })
+    caches.match(key).then(hit => hit || fetch(req).then(res => saveOk(key, res)))
   );
 });

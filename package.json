@@ -1,0 +1,12 @@
+{
+  "name": "tinytaps",
+  "private": true,
+  "description": "TinyTaps static PWA — dev/test tooling only (the site itself has no build step).",
+  "scripts": {
+    "serve": "node tests/server.js",
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.56.0"
+  }
+}

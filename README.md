@@ -17,7 +17,32 @@ worker/            # presence counter → Cloudflare Worker
   wrangler.toml
 ```
 
-## Deploy — one-time setup (~30 minutes)
+
+## Hosting (current): Hostinger
+
+Live at **https://fleet-deeppink-caterpillar-44.hostingersite.com** (Hostinger Business plan, static site).
+
+- The site is the repo root: `index.html`, `play.html`, `tips.html`, `about.html`, `sw.js`, `manifest.json`, images.
+- `.htaccess` forces HTTPS, serves clean URLs (`/play` → `play.html`, no redirect), sets
+  cache + security headers, and blocks repo internals (`worker/`, `tests/`, `*.md`, `package*.json`).
+- Deploys come from GitHub `main`: Hostinger pulls the repo into `public_html`.
+- The presence counter still runs on the Cloudflare Worker (`worker/`); it allows any origin.
+- Moving to a real domain: attach it to the site in hPanel, then replace the hostname in the
+  `og:image`/`og:url` tags (share links already use `location.origin`).
+
+## Development & tests
+
+```bash
+npm install
+npx playwright install chromium
+npm run serve          # http://localhost:4173 (mirrors the clean-URL rewrite)
+npm test               # 44 Playwright tests: desktop Chrome + Pixel 7
+BASE_URL=https://fleet-deeppink-caterpillar-44.hostingersite.com npx playwright test   # smoke-test production
+```
+
+Before each release: run `npm test` and bump `CACHE` in `sw.js` if the precache list changes.
+
+## Legacy: Cloudflare deploy — one-time setup (~30 minutes)
 
 ### 0. Prerequisites
 - Buy `tinytaps.com` on Cloudflare Registrar (at-cost, ~$10/yr): dash.cloudflare.com → Domain Registration.

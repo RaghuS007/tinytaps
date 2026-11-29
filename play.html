@@ -11,8 +11,8 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta property="og:title" content="TinyTaps — a play world for tiny hands">
 <meta property="og:description" content="7 free play modes for babies and toddlers. No ads, no accounts, no tracking. Works offline.">
-<meta property="og:image" content="https://tinytaps.com/og-image.png">
-<meta property="og:url" content="https://tinytaps.com/">
+<meta property="og:image" content="https://fleet-deeppink-caterpillar-44.hostingersite.com/og-image.png">
+<meta property="og:url" content="https://fleet-deeppink-caterpillar-44.hostingersite.com/">
 <meta name="twitter:card" content="summary_large_image">
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
@@ -291,6 +291,9 @@ function resize(){ W=innerWidth; H=innerHeight; canvas.width=W*DPR; canvas.heigh
   canvas.style.width=W+'px'; canvas.style.height=H+'px'; ctx.setTransform(DPR,0,0,DPR,0,0); }
 addEventListener('resize', resize); resize();
 
+/* canvas ctx.font does not understand CSS clamp()/vw, so compute px here */
+function cfont(min,vw,max,bold){ const px=Math.round(Math.max(min,Math.min(max,W*vw/100)));
+  return (bold?'bold ':'')+px+'px sans-serif'; }
 const rand=(a,b)=>a+Math.random()*(b-a);
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 function store(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
@@ -370,7 +373,7 @@ function stepParticles(){
     ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(f.e,f.x,f.y); ctx.globalAlpha=1; }
 }
 function hintText(t){
-  ctx.fillStyle='rgba(255,255,255,.35)'; ctx.font='clamp(22px,4vw,34px) sans-serif';
+  ctx.fillStyle='rgba(255,255,255,.35)'; ctx.font=cfont(22,4,34);
   ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(t, W/2, H/2);
 }
 
@@ -395,7 +398,7 @@ function drawCheer(){
   cheer.t+=0.02; if(cheer.t>1){ cheer=null; return; }
   const a=Math.sin(cheer.t*Math.PI);
   ctx.globalAlpha=a; ctx.fillStyle='#fff';
-  ctx.font='bold clamp(40px,9vw,90px) sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.font=cfont(40,9,90,true); ctx.textAlign='center'; ctx.textBaseline='middle';
   ctx.fillText(childName?('Yay '+childName+'! 🎉'):'Yay! 🎉', W/2, H*0.25);
   ctx.globalAlpha=1;
 }
@@ -515,7 +518,7 @@ MODES.animals={
     ctx.save(); ctx.translate(W/2,H/2-30); ctx.scale(s,s);
     ctx.font=Math.min(W,H)*0.42+'px serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
     ctx.fillText(animal.e,0,0); ctx.restore();
-    ctx.fillStyle='#fff'; ctx.font='bold clamp(30px,6vw,54px) sans-serif'; ctx.textAlign='center';
+    ctx.fillStyle='#fff'; ctx.font=cfont(30,6,54,true); ctx.textAlign='center';
     ctx.fillText(animal.name, W/2, H-Math.min(H*0.12,90));
   }
 };
@@ -574,13 +577,13 @@ MODES.peekaboo={
       ctx.font=size+'px serif'; ctx.fillText(peek.e,0,0); ctx.restore();
       ctx.globalAlpha=1-peek.t; ctx.font=size*1.5+'px serif';
       ctx.fillText('☁️', W/2, H/2 - peek.t*H*0.45); ctx.globalAlpha=1;
-      ctx.fillStyle='#fff'; ctx.font='bold clamp(28px,6vw,52px) sans-serif';
+      ctx.fillStyle='#fff'; ctx.font=cfont(28,6,52,true);
       ctx.fillText('Peekaboo!', W/2, H-Math.min(H*0.12,90));
     } else {
       ctx.font=size+'px serif'; ctx.fillText(peek.e, W/2, H/2);
       const y=H/2 - (1-peek.t)*H*0.35;
       ctx.font=size*1.5+'px serif'; ctx.fillText('☁️', W/2, Math.min(y,H/2));
-      ctx.fillStyle='rgba(255,255,255,.5)'; ctx.font='clamp(20px,4vw,32px) sans-serif';
+      ctx.fillStyle='rgba(255,255,255,.5)'; ctx.font=cfont(20,4,32);
       ctx.fillText("Who's hiding? Tap the cloud!", W/2, H-Math.min(H*0.12,90));
     }
   }
@@ -607,7 +610,7 @@ MODES.colors={
     const c=COLORS[colIdx];
     ctx.fillStyle=c[0]; ctx.fillRect(0,0,W,H);
     ctx.textAlign='center'; ctx.textBaseline='middle';
-    ctx.font='bold clamp(60px,14vw,140px) sans-serif';
+    ctx.font=cfont(60,14,140,true);
     ctx.lineWidth=10; ctx.strokeStyle='rgba(0,0,0,.55)'; ctx.strokeText(c[1], W/2, H/2);
     ctx.fillStyle='#fff'; ctx.fillText(c[1], W/2, H/2);
   }
@@ -768,7 +771,7 @@ function endSession(){
 function reportText(){
   const r=lastReport||{score:0,durSec:0,chaos:chaosLevel(0)};
   return '🎉 TinyTaps Smash Report\n\nScore: '+r.score+' keys smashed\nDuration: '+fmtDuration(r.durSec)+
-    '\nChaos level: '+r.chaos.label+' '+r.chaos.emoji+'\n\ntinytaps.com';
+    '\nChaos level: '+r.chaos.label+' '+r.chaos.emoji+'\n\n'+location.origin+'/';
 }
 function showReportToast(msg){
   const t=document.getElementById('toastNotice');
@@ -784,7 +787,7 @@ document.getElementById('btnCopyShare').onclick=async()=>{
 };
 document.getElementById('btnChallenge').onclick=async()=>{
   const r=lastReport||{score:0};
-  const data={title:'TinyTaps Smash Report', text:'I smashed '+r.score+' keys on TinyTaps! Think your toddler can beat that?', url:'https://tinytaps.com'};
+  const data={title:'TinyTaps Smash Report', text:'I smashed '+r.score+' keys on TinyTaps! Think your toddler can beat that?', url:location.origin+'/'};
   try{
     if(navigator.share) {
       await navigator.share(data);
@@ -884,7 +887,7 @@ document.getElementById('btnVoice').onclick=e=>{
   store('tt_voice', voiceOn ? 'on' : 'off');
 };
 document.getElementById('btnShare').onclick=async()=>{
-  const data={title:'TinyTaps', text:'A free, safe play world for babies and toddlers — no ads, no tracking. My little one loves it!', url:'https://tinytaps.com'};
+  const data={title:'TinyTaps', text:'A free, safe play world for babies and toddlers — no ads, no tracking. My little one loves it!', url:location.origin+'/'};
   try{ if(navigator.share) await navigator.share(data);
     else { await navigator.clipboard.writeText(data.url); alert('Link copied!'); } }catch(e){}
 };
