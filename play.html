@@ -292,8 +292,8 @@ function resize(){ W=innerWidth; H=innerHeight; canvas.width=W*DPR; canvas.heigh
 addEventListener('resize', resize); resize();
 
 /* canvas ctx.font does not understand CSS clamp()/vw, so compute px here */
-function cfont(min,vw,max,bold){ const px=Math.round(Math.max(min,Math.min(max,W*vw/100)));
-  return (bold?'bold ':'')+px+'px sans-serif'; }
+function cfont_px(min,vw,max){ return Math.round(Math.max(min,Math.min(max,W*vw/100))); }
+function cfont(min,vw,max,bold){ return (bold?'bold ':'')+cfont_px(min,vw,max)+'px sans-serif'; }
 const rand=(a,b)=>a+Math.random()*(b-a);
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 function store(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
@@ -301,6 +301,43 @@ function load(k,d){ try{ return localStorage.getItem(k) ?? d; }catch(e){ return 
 
 const PALETTE=['#ff6b9d','#ffd166','#7bdff2','#b8f26b','#c77dff','#ff9770','#4cc9f0','#f9f871'];
 const EMOJIS=['⭐','🌈','🎈','🐣','🍎','🌸','🚗','⚽','🦋','🌟','🐠','🍓'];
+
+/* Shared animal catalog: [emoji, name, sound]. Used by Animals, Peekaboo and Smash.
+   Only emoji from Emoji 11 (2018) or older, so they render on older phones/tablets. */
+const ANIMALS=[
+  ['🐱','Cat','Meow meow!'],        ['🐶','Dog','Woof woof!'],        ['🐮','Cow','Moo moo!'],
+  ['🐷','Pig','Oink oink!'],        ['🐴','Horse','Neigh!'],          ['🐐','Goat','Meh meh!'],
+  ['🐑','Sheep','Baa baa!'],        ['🐔','Hen','Cluck cluck!'],      ['🐤','Chick','Cheep cheep!'],
+  ['🦆','Duck','Quack quack!'],     ['🐦','Bird','Tweet tweet!'],     ['🦉','Owl','Hoo hoo!'],
+  ['🐰','Bunny','Hop hop hop!'],    ['🐭','Mouse','Squeak squeak!'],  ['🐹','Hamster','Nibble nibble!'],
+  ['🐿️','Squirrel','Chitter chitter!'], ['🦔','Hedgehog','Sniff sniff!'], ['🦊','Fox','Yip yip!'],
+  ['🐻','Bear','Grr grr!'],         ['🐼','Panda','Munch munch!'],    ['🐨','Koala','Sleepy koala!'],
+  ['🐺','Wolf','Awoooo!'],          ['🦁','Lion','Roar!'],            ['🐯','Tiger','Rawr!'],
+  ['🐵','Monkey','Ooh ooh aah aah!'], ['🐘','Elephant','Pawoo!'],     ['🦒','Giraffe','So tall!'],
+  ['🦓','Zebra','Stripy stripes!'], ['🦏','Rhino','Stomp stomp!'],    ['🦛','Hippo','Big yawn!'],
+  ['🐫','Camel','Hump hump!'],      ['🦘','Kangaroo','Boing boing!'], ['🦌','Deer','Prance prance!'],
+  ['🐸','Frog','Ribbit ribbit!'],   ['🐢','Turtle','Slow and steady!'], ['🐊','Crocodile','Snap snap!'],
+  ['🐍','Snake','Hiss hiss!'],      ['🐧','Penguin','Waddle waddle!'], ['🐟','Fish','Blub blub!'],
+  ['🐬','Dolphin','Click click!'],  ['🐳','Whale','Splash!'],         ['🐙','Octopus','Wiggle wiggle!'],
+  ['🦀','Crab','Pinch pinch!'],     ['🐝','Bee','Buzz buzz!'],        ['🦋','Butterfly','Flutter flutter!'],
+  ['🐞','Ladybug','Crawl crawl!'],  ['🐌','Snail','Slide slide!']
+];
+const ANIMAL_BY_EMOJI=Object.fromEntries(ANIMALS.map(a=>[a[0],a]));
+const withArticle=n=>(/^[AEIOU]/i.test(n)?'an ':'a ')+n;
+
+/* Random picks that never repeat back-to-back and cycle through the whole list
+   before repeating, so toddlers see every animal. */
+function shuffleBag(items){
+  let bag=[], last=null;
+  return ()=>{
+    if(!bag.length){
+      bag=items.slice();
+      for(let i=bag.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [bag[i],bag[j]]=[bag[j],bag[i]]; }
+      if(bag.length>1 && bag[bag.length-1]===last) [bag[0],bag[bag.length-1]]=[bag[bag.length-1],bag[0]];
+    }
+    return last=bag.pop();
+  };
+}
 let childName = load('tt_name','');
 
 /* ================= audio ================= */
@@ -409,7 +446,12 @@ let mode='smash';
 const ABC_KEYS=['A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z','0','1','2','3','4','5','6','7','8','9'];
 
 /* 1. SMASH */
-const SMASH_EXTRAS=[...EMOJIS,...ABC_KEYS];
+const SMASH_EXTRAS=[...EMOJIS,...ANIMALS.map(a=>a[0]),...ABC_KEYS];
+const EMOJI_NAMES={
+  '⭐':'Star','🌈':'Rainbow','🎈':'Balloon','🐣':'Chick','🍎':'Apple','🌸':'Flower',
+  '🚗':'Car','⚽':'Ball','🦋':'Butterfly','🌟':'Star','🐠':'Fish','🍓':'Strawberry',
+  ...Object.fromEntries(ANIMALS.map(a=>[a[0],a[1]]))
+};
 MODES.smash={
   name:'✨ Smash', bg:'#141433',
   down(x,y,id,forceItem){
@@ -420,14 +462,7 @@ MODES.smash={
     } else if(Math.random()<0.35) {
       const item = pick(SMASH_EXTRAS);
       floatEmoji(x,y,item);
-      if (childAge === 'toddler' && Math.random() < 0.5) {
-        const emojiNames = {
-          '⭐':'Star','🌈':'Rainbow','🎈':'Balloon','🐣':'Chick','🍎':'Apple','🌸':'Flower',
-          '🚗':'Car','⚽':'Ball','🦋':'Butterfly','🌟':'Star','🐠':'Fish','🍓':'Strawberry'
-        };
-        const spoken = emojiNames[item] || item;
-        speak(spoken);
-      }
+      if (childAge === 'toddler' && Math.random() < 0.5) speak(EMOJI_NAMES[item] || item);
     }
     note(pick(PENTA),0.6);
   },
@@ -494,18 +529,13 @@ MODES.paint={
 };
 
 /* 4. ANIMALS */
-const ANIMALS=[
-  ['🐱','Cat','Meow meow!'],['🐶','Dog','Woof woof!'],['🐮','Cow','Moo moo!'],
-  ['🦁','Lion','Roar!'],['🐘','Elephant','Trumpet!'],['🐵','Monkey','Ooh ooh aah aah!'],
-  ['🦆','Duck','Quack quack!'],['🐸','Frog','Ribbit ribbit!'],['🐑','Sheep','Baa baa!'],
-  ['🐔','Hen','Cluck cluck!'],['🐦‍⬛','Crow','Caw caw!'],['🐟','Fish','Blub blub!']
-];
 let animal=null;
+const nextAnimal=shuffleBag(ANIMALS);
 MODES.animals={
   name:'🐾 Animals', bg:'#12303a',
   down(){
-    const a=pick(ANIMALS);
-    animal={e:a[0],name:a[1],t:0};
+    const a=nextAnimal();
+    animal={e:a[0],name:a[1],sound:a[2],t:0};
     burst(W/2,H/2,pick(PALETTE),24);
     note(pick(PENTA),0.5);
     speak(a[1]+'! '+a[2]);
@@ -518,8 +548,12 @@ MODES.animals={
     ctx.save(); ctx.translate(W/2,H/2-30); ctx.scale(s,s);
     ctx.font=Math.min(W,H)*0.42+'px serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
     ctx.fillText(animal.e,0,0); ctx.restore();
+    const base=H-Math.min(H*0.12,90);
     ctx.fillStyle='#fff'; ctx.font=cfont(30,6,54,true); ctx.textAlign='center';
-    ctx.fillText(animal.name, W/2, H-Math.min(H*0.12,90));
+    ctx.textBaseline='middle';
+    ctx.fillText(animal.name, W/2, base-(cfont_px(30,6,54)+cfont_px(18,3.4,30))*0.65);
+    ctx.fillStyle='rgba(255,255,255,.7)'; ctx.font=cfont(18,3.4,30);
+    ctx.fillText(animal.sound, W/2, base);
   }
 };
 
@@ -551,18 +585,20 @@ MODES.music={
 };
 
 /* 6. PEEKABOO */
-const PEEK=['🐰','🐻','🐼','🦊','🐷','🐨','🐤','🐙'];
+const nextHider=shuffleBag(ANIMALS);
 let peek=null;
+function newPeek(){ const a=nextHider(); return {e:a[0], name:a[1], sound:a[2], revealed:false, t:0}; }
 MODES.peekaboo={
   name:'🙈 Peekaboo', bg:'#2a1a3a',
-  enter(){ peek={e:pick(PEEK), revealed:false, t:0}; },
+  enter(){ peek=newPeek(); },
   down(){
     if(!peek) this.enter();
     if(!peek.revealed){
       peek.revealed=true; peek.t=0;
-      burst(W/2,H/2,pick(PALETTE),24); note(659.25,0.6); speak('Peekaboo!');
+      burst(W/2,H/2,pick(PALETTE),24); note(659.25,0.6);
+      speak("Peekaboo! It's "+withArticle(peek.name)+"! "+peek.sound);
     } else {
-      peek={e:pick(PEEK), revealed:false, t:0}; note(392,0.3);
+      peek=newPeek(); note(392,0.3);
     }
   },
   key(){ this.down(); },
@@ -577,8 +613,11 @@ MODES.peekaboo={
       ctx.font=size+'px serif'; ctx.fillText(peek.e,0,0); ctx.restore();
       ctx.globalAlpha=1-peek.t; ctx.font=size*1.5+'px serif';
       ctx.fillText('☁️', W/2, H/2 - peek.t*H*0.45); ctx.globalAlpha=1;
+      const base=H-Math.min(H*0.12,90);
+      ctx.fillStyle='rgba(255,255,255,.75)'; ctx.font=cfont(20,4,34,true);
+      ctx.fillText('Peekaboo!', W/2, base-cfont_px(28,6,52)*1.15);
       ctx.fillStyle='#fff'; ctx.font=cfont(28,6,52,true);
-      ctx.fillText('Peekaboo!', W/2, H-Math.min(H*0.12,90));
+      ctx.fillText("It's "+withArticle(peek.name)+"!", W/2, base);
     } else {
       ctx.font=size+'px serif'; ctx.fillText(peek.e, W/2, H/2);
       const y=H/2 - (1-peek.t)*H*0.35;

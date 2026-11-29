@@ -173,6 +173,57 @@ test.describe('play app', () => {
     expect(await page.evaluate(() => tapCount)).toBe(before);
   });
 
+  test('animal catalog: 40+ unique animals, names, sounds, no ZWJ emoji', async ({ page }) => {
+    await page.goto('/play.html');
+    const list = await page.evaluate(() => ANIMALS);
+    expect(list.length).toBeGreaterThanOrEqual(40);
+    expect(new Set(list.map(a => a[0])).size).toBe(list.length);
+    expect(new Set(list.map(a => a[1])).size).toBe(list.length);
+    for (const [e, name, sound] of list) {
+      expect(e).not.toContain('‍'); // ZWJ sequences render as 2 glyphs on older devices
+      expect(name).toMatch(/^[A-Z][a-z]+$/);
+      expect(sound.length).toBeGreaterThan(2);
+    }
+  });
+
+  test('peekaboo reveals and names who is hiding', async ({ page }) => {
+    await startPlay(page);
+    await page.evaluate(() => {
+      voiceOn = true; window.__said = [];
+      speechSynthesis.speak = u => window.__said.push(u.text);
+      setMode('peekaboo');
+    });
+    const hider = await page.evaluate(() => peek);
+    expect(hider.revealed).toBe(false);
+    expect(await page.evaluate(() => ANIMAL_BY_EMOJI[peek.e][1])).toBe(hider.name);
+    await page.mouse.click(300, 300);
+    expect(await page.evaluate(() => peek.revealed)).toBe(true);
+    const said = await page.evaluate(() => window.__said.join(' | '));
+    expect(said).toContain("Peekaboo! It's " + (/^[AEIOU]/.test(hider.name) ? 'an ' : 'a ') + hider.name + '!');
+    // next tap hides a different animal
+    await page.mouse.click(300, 300);
+    const next = await page.evaluate(() => peek);
+    expect(next.revealed).toBe(false);
+    expect(next.e).not.toBe(hider.e);
+  });
+
+  test('animals mode shows every animal before repeating', async ({ page }) => {
+    await startPlay(page);
+    const seen = await page.evaluate(() => {
+      setMode('animals'); const out = [];
+      for (let i = 0; i < ANIMALS.length; i++) { MODES.animals.down(); out.push(animal.e); }
+      return out;
+    });
+    expect(new Set(seen).size).toBe(seen.length);
+  });
+
+  test('smash extras include animals with spoken names', async ({ page }) => {
+    await page.goto('/play.html');
+    const ok = await page.evaluate(() =>
+      ANIMALS.every(a => SMASH_EXTRAS.includes(a[0]) && EMOJI_NAMES[a[0]] === a[1]));
+    expect(ok).toBe(true);
+  });
+
   test('canvas text uses a real pixel font size (regression: CSS clamp() is invalid in ctx.font)', async ({ page }) => {
     await page.goto('/play.html');
     const font = await page.evaluate(() => { ctx.font = cfont(40, 9, 90, true); return ctx.font; });
