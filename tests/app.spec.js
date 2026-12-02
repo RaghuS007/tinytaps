@@ -72,6 +72,34 @@ test.describe('site pages', () => {
     }
   });
 
+  test('SEO: one canonical + h1 per page, social tags, valid JSON-LD', async ({ page }) => {
+    const pages = { '/': '/', '/games.html': '/games.html', '/play.html': '/play.html', '/tips.html': '/tips.html', '/about.html': '/about.html' };
+    for (const [p, canon] of Object.entries(pages)) {
+      await page.goto(p);
+      const seo = await page.evaluate(() => ({
+        canon: [...document.querySelectorAll('link[rel=canonical]')].map(l => l.getAttribute('href')),
+        h1: document.querySelectorAll('h1').length,
+        desc: document.querySelector('meta[name=description]')?.content || '',
+        og: ['og:title', 'og:description', 'og:image', 'og:url'].map(k => document.querySelectorAll(`meta[property="${k}"]`).length),
+        ld: [...document.querySelectorAll('script[type="application/ld+json"]')].map(s => s.textContent),
+      }));
+      expect(seo.canon, p).toEqual(['https://playtinytaps.com' + canon]);
+      expect(seo.h1, p).toBe(1);
+      expect(seo.desc.length, p).toBeGreaterThan(50);
+      expect(seo.og, p).toEqual([1, 1, 1, 1]);
+      for (const j of seo.ld) expect(() => JSON.parse(j), p).not.toThrow();
+    }
+  });
+
+  test('robots.txt and sitemap.xml are served and list every page', async ({ request }) => {
+    const robots = await request.get('/robots.txt');
+    expect(robots.ok()).toBeTruthy();
+    expect(await robots.text()).toContain('Sitemap: https://playtinytaps.com/sitemap.xml');
+    const map = await (await request.get('/sitemap.xml')).text();
+    for (const p of ['/', '/games.html', '/play.html', '/tips.html', '/about.html'])
+      expect(map, p).toContain('<loc>https://playtinytaps.com' + p + '</loc>');
+  });
+
   test('clean URLs serve the same pages', async ({ request }) => {
     for (const p of ['/play', '/games', '/tips', '/about']) {
       const res = await request.get(p, { maxRedirects: 0 });

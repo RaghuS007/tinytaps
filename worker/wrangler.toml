@@ -11,6 +11,3 @@ class_name = "Presence"
 tag = "v1"
 new_sqlite_classes = ["Presence"]
 
-[assets]
-directory = "../"
-

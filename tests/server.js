@@ -6,7 +6,7 @@ const ROOT = path.resolve(__dirname, '..');
 const CSP = (fs.readFileSync(path.join(ROOT, '.htaccess'), 'utf8').match(/Content-Security-Policy "([^"]+)"/) || [])[1];
 const PORT = Number(process.argv[2] || 4173);
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json',
-  '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon' };
+  '.png': 'image/png', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml', '.svg': 'image/svg+xml', '.ico': 'image/x-icon' };
 http.createServer((req, res) => {
   let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
   if (p.endsWith('/')) p += 'index.html';
