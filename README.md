@@ -20,7 +20,7 @@ worker/            # presence counter → Cloudflare Worker
 
 ## Hosting (current): Hostinger
 
-Live at **https://tinytaps.fun** (Hostinger Business plan, static site, lifetime SSL).
+Live at **https://playtinytaps.com** (Hostinger Business plan, static site, lifetime SSL).
 
 - The site is the repo root: `index.html`, `play.html`, `tips.html`, `about.html`, `sw.js`, `manifest.json`, images.
 - `.htaccess` forces HTTPS, serves clean URLs (`/play` → `play.html`, no redirect), sets
@@ -37,7 +37,7 @@ npm install
 npx playwright install chromium
 npm run serve          # http://localhost:4173 (mirrors the clean-URL rewrite)
 npm test               # 44 Playwright tests: desktop Chrome + Pixel 7
-BASE_URL=https://tinytaps.fun npx playwright test   # smoke-test production
+BASE_URL=https://playtinytaps.com npx playwright test   # smoke-test production
 ```
 
 Before each release: run `npm test` and bump `CACHE` in `sw.js` if the precache list changes.

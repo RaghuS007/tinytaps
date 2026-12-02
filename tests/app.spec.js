@@ -185,7 +185,7 @@ test.describe('play app', () => {
     await expect(page.locator('#stChaos')).toHaveText('Medium chaos');
     const text = await page.evaluate(() => reportText());
     expect(text).toContain(new URL(page.url()).origin + '/');
-    expect(text).not.toContain('tinytaps.com');
+    expect(text).not.toMatch(/(^|[^a-z])tinytaps\.com/); // old hard-coded domain (playtinytaps.com is fine)
     await page.locator('#btnKeepSmashing').click();
     await expect(page.locator('#report')).toBeHidden();
   });
@@ -291,6 +291,19 @@ test.describe('play app', () => {
     for (let i = 0; i < g.length; i++) { const p = (await geo())[i]; await drag(p.at, p.home); }
     expect((await geo()).every(p => p.placed)).toBe(true);
     expect(await page.evaluate(() => cheer !== null)).toBe(true);
+  });
+
+  test('shapes: a mouse drag into the top-left hole still lands (it sits under the parent hold zone)', async ({ page }) => {
+    await page.setViewportSize({ width: 400, height: 860 });
+    await startPlay(page);
+    await page.evaluate(() => { childAge = 'toddler'; setMode('shapes'); });
+    const g = await page.evaluate(() => { const L = shapeLayout(), k = sb.holes[0], p = sb.pieces.find(p => p.k === k);
+      return { at: L.pos(p), home: L.hole(k) }; });
+    expect(g.home.x).toBeLessThan(130); expect(g.home.y).toBeLessThan(130); // inside #holdzone
+    await page.mouse.move(g.at.x, g.at.y); await page.mouse.down();
+    await page.mouse.move(g.home.x, g.home.y, { steps: 2 }); await page.mouse.up();
+    expect(await page.evaluate(() => sb.pieces.find(p => p.k === sb.holes[0]).placed)).toBe(true);
+    await expect(page.locator('#panel')).toBeHidden();
   });
 
   test('xylophone: keys 1-8 and A-K play the matching bar, low to high', async ({ page }) => {
