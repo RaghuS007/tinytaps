@@ -1,14 +1,14 @@
 # TinyTaps 👶✨
 
 A free, safe, fullscreen play world for babies and toddlers (6–36 months).
-7 play modes, no ads, no accounts, no tracking. Works offline as a PWA.
+10 play modes, no ads, no accounts, no tracking. Works offline as a PWA.
 
 ## Repo layout
 
 ```
 public/            # static site → Cloudflare Pages
   index.html       # parent-facing landing page
-  play.html        # the app (7 modes + parent menu)
+  play.html        # the app (10 modes + parent menu)
   manifest.json    # PWA install
   sw.js            # offline service worker
   icon-192.png, icon-512.png, og-image.png

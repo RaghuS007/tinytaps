@@ -1,15 +1,15 @@
 // TinyTaps service worker.
 // Bump CACHE whenever the precache list or caching strategy changes.
-const CACHE = 'tinytaps-v12';
+const CACHE = 'tinytaps-v13';
 
 // Real files only. The server (.htaccess) also serves clean URLs (/play, /tips, /about)
 // by internal rewrite — no redirects — so precaching never hits a 301.
 const ASSETS = [
-  '/', '/index.html', '/play.html', '/tips.html', '/about.html',
+  '/', '/index.html', '/play.html', '/games.html', '/tips.html', '/about.html',
   '/manifest.json', '/icon-192.png', '/icon-512.png'
 ];
 
-const CLEAN = { '/play': '/play.html', '/tips': '/tips.html', '/about': '/about.html' };
+const CLEAN = { '/play': '/play.html', '/games': '/games.html', '/tips': '/tips.html', '/about': '/about.html' };
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));

@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#08111f">
+<title>All Games — TinyTaps</title>
+<meta name="description" content="10 free fullscreen games for babies and toddlers: smash, bubbles, paint, animals, music, peekaboo, colours, memory pairs, shape matching and xylophone. No ads, no accounts.">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap">
+<style>
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  :root{--bg:#08111f;--bg2:#070d1a;--card:rgba(8,16,31,0.82);--card-border:rgba(159,211,255,0.18);--text:#f2f6ff;--text-muted:#c4d3ec;--text-dim:#7a90b8;--accent:#9fd3ff;--gold:#f0b429;--gold2:#ff8c00;--green:#34d399;--font:'Inter','Trebuchet MS','Segoe UI',sans-serif;}
+  html{scroll-behavior:smooth;}
+  body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh;overflow-x:hidden;line-height:1.6;}
+  #starfield{position:fixed;inset:0;pointer-events:none;z-index:0;}
+
+  nav{position:sticky;top:0;z-index:100;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);background:rgba(7,13,26,0.85);border-bottom:1px solid var(--card-border);}
+  .nav-inner{max-width:1100px;margin:0 auto;padding:0 24px;height:62px;display:flex;align-items:center;gap:16px;}
+  .nav-logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--text);font-size:1.18rem;font-weight:800;letter-spacing:-0.3px;flex-shrink:0;}
+  .nav-logo .logo-icon{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#1e3a5f,#0e2240);border:1px solid rgba(159,211,255,0.3);display:flex;align-items:center;justify-content:center;font-size:18px;}
+  .nav-links{display:flex;align-items:center;gap:4px;margin:0 auto;list-style:none;}
+  .nav-links a{display:flex;align-items:center;gap:6px;padding:7px 14px;border-radius:8px;text-decoration:none;color:var(--text-muted);font-size:0.9rem;font-weight:500;transition:background 0.18s,color 0.18s;}
+  .nav-links a:hover,.nav-links a.active{background:rgba(159,211,255,0.08);color:var(--text);}
+  .nav-cta{flex-shrink:0;display:inline-flex;align-items:center;gap:8px;padding:10px 22px;border-radius:999px;background:linear-gradient(90deg,var(--gold),var(--gold2));color:#0a0e1a;font-weight:700;font-size:0.92rem;text-decoration:none;box-shadow:0 4px 20px rgba(240,180,41,0.3);transition:transform 0.15s;white-space:nowrap;}
+  .nav-cta:hover{transform:translateY(-1px);}
+  @media(max-width:700px){.nav-links{display:none;}}
+
+  main{position:relative;z-index:1;max-width:900px;margin:0 auto;padding:32px 20px 80px;display:flex;flex-direction:column;gap:16px;}
+  .card{background:var(--card);border:1px solid var(--card-border);border-radius:20px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);padding:36px 40px;box-shadow:0 2px 40px rgba(0,0,0,0.35),inset 0 1px 0 rgba(255,255,255,0.06);}
+  @media(max-width:700px){.card{padding:24px 18px;} main{padding:18px 12px 60px;}}
+
+  .section-label{display:inline-flex;padding:6px 14px;border-radius:999px;background:rgba(159,211,255,0.08);border:1px solid rgba(159,211,255,0.2);font-size:0.75rem;font-weight:700;letter-spacing:1px;color:var(--accent);text-transform:uppercase;margin-bottom:16px;}
+  .section-title{font-size:clamp(1.6rem,4vw,2.4rem);font-weight:800;letter-spacing:-0.8px;line-height:1.2;margin-bottom:12px;}
+  .lead-text{font-size:1rem;color:var(--text-muted);line-height:1.7;}
+
+  .hero-cta{display:inline-flex;align-items:center;justify-content:center;gap:10px;width:100%;max-width:420px;padding:18px 28px;border-radius:14px;background:linear-gradient(90deg,#1e3460,#1a2d52);border:1px solid rgba(159,211,255,0.2);color:var(--text);font-family:var(--font);font-size:1.1rem;font-weight:700;text-decoration:none;box-shadow:0 4px 30px rgba(0,0,0,0.4),inset 0 1px 0 rgba(255,255,255,0.08);transition:transform 0.15s;}
+  .hero-cta:hover{transform:translateY(-2px);}
+
+  footer{position:relative;z-index:1;border-top:1px solid var(--card-border);padding:28px 24px;text-align:center;color:var(--text-dim);font-size:0.83rem;line-height:1.8;}
+  footer a{color:var(--accent);text-decoration:none;}
+  .footer-links{display:flex;flex-wrap:wrap;gap:6px 20px;justify-content:center;margin-bottom:10px;}
+
+  .games-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin-top:24px;}
+  .game-card{position:relative;display:flex;flex-direction:column;gap:8px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);border-radius:16px;padding:22px;text-decoration:none;color:inherit;transition:background 0.18s,border-color 0.18s,transform 0.15s;}
+  .game-card:hover{background:rgba(159,211,255,0.06);border-color:rgba(159,211,255,0.22);transform:translateY(-2px);}
+  .game-card .g-emoji{font-size:2.2rem;line-height:1;}
+  .game-card .g-name{font-weight:800;font-size:1.05rem;}
+  .game-card .g-age{display:inline-flex;align-self:flex-start;padding:3px 10px;border-radius:999px;background:rgba(52,211,153,0.1);color:var(--green);font-size:0.75rem;font-weight:700;}
+  .game-card .g-desc{font-size:0.86rem;color:var(--text-muted);line-height:1.5;flex:1;}
+  .game-card .g-play{font-size:0.86rem;font-weight:700;color:var(--gold);}
+  .game-card .g-new{position:absolute;top:14px;right:14px;padding:3px 9px;border-radius:999px;background:linear-gradient(90deg,var(--gold),var(--gold2));color:#0a0e1a;font-size:0.7rem;font-weight:800;letter-spacing:0.5px;}
+</style>
+</head>
+<body>
+<canvas id="starfield"></canvas>
+
+<nav role="navigation" aria-label="Main navigation">
+  <div class="nav-inner">
+    <a href="index.html" class="nav-logo">
+      <div class="logo-icon">👶</div>
+      TinyTaps
+    </a>
+    <ul class="nav-links" role="list">
+      <li><a href="index.html">🏠 Home</a></li>
+      <li><a href="games.html" class="active" aria-current="page">🎮 Games</a></li>
+      <li><a href="tips.html">💡 Tips</a></li>
+      <li><a href="about.html">ℹ️ About</a></li>
+    </ul>
+    <a href="play.html" class="nav-cta">▶ Start Playing</a>
+  </div>
+</nav>
+
+<main>
+  <section class="card" aria-labelledby="gamesTitle">
+    <div class="section-label">ALL GAMES</div>
+    <h1 class="section-title" id="gamesTitle">10 games for little hands</h1>
+    <p class="lead-text">Pick a game to open it fullscreen. No scores, no timers, nothing to lose. You can switch games any time from the parent menu: hold the top-left corner for 2 seconds.</p>
+    <div class="games-grid" role="list">
+      <a class="game-card" href="play.html?mode=smash" data-mode="smash">
+        <span class="g-emoji" aria-hidden="true">✨</span>
+        <span class="g-name">Smash</span>
+        <span class="g-age">6–36 months</span>
+        <span class="g-desc">Any tap or key bursts into colour, sound, letters and animals.</span>
+        <span class="g-play">Play now →</span>
+      </a>
+      <a class="game-card" href="play.html?mode=bubbles" data-mode="bubbles">
+        <span class="g-emoji" aria-hidden="true">🫧</span>
+        <span class="g-name">Bubbles</span>
+        <span class="g-age">12–36 months</span>
+        <span class="g-desc">Pop floating bubbles. Great for practising aiming and pointing.</span>
+        <span class="g-play">Play now →</span>
+      </a>
+      <a class="game-card" href="play.html?mode=paint" data-mode="paint">
+        <span class="g-emoji" aria-hidden="true">🎨</span>
+        <span class="g-name">Paint</span>
+        <span class="g-age">18–36 months</span>
+        <span class="g-desc">Finger-paint glowing rainbow trails that slowly fade.</span>
+        <span class="g-play">Play now →</span>
+      </a>
+      <a class="game-card" href="play.html?mode=animals" data-mode="animals">
+        <span class="g-emoji" aria-hidden="true">🐾</span>
+        <span class="g-name">Animals</span>
+        <span class="g-age">12–36 months</span>
+        <span class="g-desc">Meet 47 animals and hear each name and sound out loud.</span>
+        <span class="g-play">Play now →</span>
+      </a>
+      <a class="game-card" href="play.html?mode=music" data-mode="music">
+        <span class="g-emoji" aria-hidden="true">🎹</span>
+        <span class="g-name">Music</span>
+        <span class="g-age">6–36 months</span>
+        <span class="g-desc">A colour piano where every note sounds nice together.</span>
+        <span class="g-play">Play now →</span>
+      </a>
+      <a class="game-card" href="play.html?mode=peekaboo" data-mode="peekaboo">
+        <span class="g-emoji" aria-hidden="true">🙈</span>
+        <span class="g-name">Peekaboo</span>
+        <span class="g-age">9–24 months</span>
+        <span class="g-desc">Who is hiding behind the cloud? Tap to find out.</span>
+        <span class="g-play">Play now →</span>
+      </a>
+      <a class="game-card" href="play.html?mode=colors" data-mode="colors">
+        <span class="g-emoji" aria-hidden="true">🌈</span>
+        <span class="g-name">Colors</span>
+        <span class="g-age">12–36 months</span>
+        <span class="g-desc">The screen fills with a bold colour and says its name.</span>
+        <span class="g-play">Play now →</span>
+      </a>
+      <a class="game-card" href="play.html?mode=memory" data-mode="memory"><span class="g-new">NEW</span>
+        <span class="g-emoji" aria-hidden="true">🃏</span>
+        <span class="g-name">Memory</span>
+        <span class="g-age">2–3 years</span>
+        <span class="g-desc">Flip two cards to find the matching animals. Babies get 4 cards, toddlers 6.</span>
+        <span class="g-play">Play now →</span>
+      </a>
+      <a class="game-card" href="play.html?mode=shapes" data-mode="shapes"><span class="g-new">NEW</span>
+        <span class="g-emoji" aria-hidden="true">🔷</span>
+        <span class="g-name">Shapes</span>
+        <span class="g-age">18–36 months</span>
+        <span class="g-desc">Drag the circle, square, triangle and star into their homes.</span>
+        <span class="g-play">Play now →</span>
+      </a>
+      <a class="game-card" href="play.html?mode=xylophone" data-mode="xylophone"><span class="g-new">NEW</span>
+        <span class="g-emoji" aria-hidden="true">🎼</span>
+        <span class="g-name">Xylophone</span>
+        <span class="g-age">12–36 months</span>
+        <span class="g-desc">Eight coloured bars playing a real scale. Keys 1–8 play each bar.</span>
+        <span class="g-play">Play now →</span>
+      </a>
+    </div>
+  </section>
+
+  <!-- Ad slot: reserved for later. Adding ads also needs the CSP in .htaccess and the "no ads" copy updated. -->
+
+  <div style="text-align:center;padding:8px 0">
+    <a href="play.html" class="hero-cta">▶ Start with Smash</a>
+  </div>
+</main>
+
+<footer>
+  <div class="footer-links">
+    <a href="index.html">Home</a>
+    <a href="games.html">Games</a>
+    <a href="tips.html">Tips</a>
+    <a href="about.html">About &amp; Privacy</a>
+    <a href="play.html">Play</a>
+  </div>
+  Made with ❤️ by a dad in Bengaluru for his son. Free forever.<br>
+  <span style="font-size:0.78rem;opacity:0.55;letter-spacing:0.8px">TINYTAPS.COM</span>
+</footer>
+
+<script>
+(function(){
+  const cv=document.getElementById('starfield'),cx=cv.getContext('2d');
+  let W=0,H=0;const stars=[];
+  function resize(){W=innerWidth;H=innerHeight;cv.width=W;cv.height=H;}
+  addEventListener('resize',resize);resize();
+  for(let i=0;i<80;i++) stars.push({x:Math.random(),y:Math.random(),r:0.5+Math.random()*2,a:Math.random(),da:0.003+Math.random()*0.006,hasCrescent:Math.random()<0.4});
+  function loop(){
+    cx.clearRect(0,0,W,H);
+    for(const s of stars){
+      s.a+=s.da; if(s.a>1||s.a<0) s.da=-s.da;
+      const x=s.x*W,y=s.y*H;
+      if(s.hasCrescent){cx.beginPath();cx.arc(x,y,s.r*2.8,0,Math.PI*2);cx.strokeStyle=`rgba(200,220,255,${s.a*0.35})`;cx.lineWidth=1;cx.stroke();cx.beginPath();cx.arc(x,y,s.r*0.7,0,Math.PI*2);cx.fillStyle=`rgba(230,240,255,${s.a*0.9})`;cx.fill();}
+      else{cx.beginPath();cx.arc(x,y,s.r,0,Math.PI*2);cx.fillStyle=`rgba(210,230,255,${s.a*0.8})`;cx.fill();}
+    }
+    requestAnimationFrame(loop);
+  }
+  loop();
+})();
+</script>
+</body>
+</html>

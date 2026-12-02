@@ -10,7 +10,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta property="og:title" content="TinyTaps — a play world for tiny hands">
-<meta property="og:description" content="7 free play modes for babies and toddlers. No ads, no accounts, no tracking. Works offline.">
+<meta property="og:description" content="10 free play modes for babies and toddlers. No ads, no accounts, no tracking. Works offline.">
 <meta property="og:image" content="https://tinytaps.fun/og-image.png">
 <meta property="og:url" content="https://tinytaps.fun/">
 <meta name="twitter:card" content="summary_large_image">
@@ -657,6 +657,162 @@ MODES.colors={
   }
 };
 
+function shuffled(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function roundRect(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r);
+  ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+
+/* 8. MEMORY: flip two cards, find the matching animals. Babies get 2 pairs, toddlers 3. */
+let mem=null;
+function newMemBoard(){
+  const pool=shuffled(ANIMALS).slice(0, childAge==='baby' ? 2 : 3);
+  return {cards:shuffled([...pool,...pool]).map(a=>({a,up:false,done:false})), open:[], lock:false};
+}
+function memRects(){
+  const n=mem.cards.length, cols=W>H ? Math.min(n,n===4?4:3) : 2, rows=Math.ceil(n/cols);
+  const s=Math.min(W*0.9/cols, H*0.8/rows)*0.88, gap=s*0.12;
+  const x0=(W-(cols*s+(cols-1)*gap))/2, y0=(H-(rows*s+(rows-1)*gap))/2;
+  return mem.cards.map((c,i)=>({x:x0+(i%cols)*(s+gap), y:y0+Math.floor(i/cols)*(s+gap), s}));
+}
+MODES.memory={
+  name:'🃏 Memory', bg:'#1d1836',
+  enter(){ mem=newMemBoard(); },
+  down(x,y){
+    if(mem.lock) return;
+    const rects=memRects();
+    const i=rects.findIndex(r=>x>=r.x && x<=r.x+r.s && y>=r.y && y<=r.y+r.s);
+    if(i<0 || mem.cards[i].up) return;
+    const card=mem.cards[i], board=mem;
+    card.up=true; mem.open.push(i); note(PENTA[mem.open.length+3],0.4);
+    if(mem.open.length<2){ speak(card.a[1]); return; }
+    const [a,b]=mem.open.map(j=>mem.cards[j]); mem.open=[];
+    if(a.a===b.a){
+      a.done=b.done=true;
+      for(const j of [i, mem.cards.indexOf(a===card?b:a)]){ const r=rects[j]; burst(r.x+r.s/2, r.y+r.s/2, null, 18); }
+      speak(card.a[1]+'! A match! '+card.a[2]);
+      if(mem.cards.every(c=>c.done)){
+        celebrate();
+        setTimeout(()=>{ if(mode==='memory' && mem===board) mem=newMemBoard(); }, 2500);
+      }
+    } else {
+      speak(card.a[1]); mem.lock=true;
+      setTimeout(()=>{ a.up=b.up=false; board.lock=false; }, 1000);
+    }
+  },
+  key(){
+    const rects=memRects(), hidden=mem.cards.map((c,i)=>i).filter(i=>!mem.cards[i].up);
+    if(hidden.length){ const r=rects[pick(hidden)]; this.down(r.x+r.s/2, r.y+r.s/2); }
+  },
+  draw(){
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    memRects().forEach((r,i)=>{
+      const c=mem.cards[i];
+      roundRect(r.x,r.y,r.s,r.s,r.s*0.12);
+      ctx.fillStyle=c.up ? (c.done ? '#fff6d6' : '#f2f6ff') : PALETTE[i%PALETTE.length]; ctx.fill();
+      if(c.done){ ctx.lineWidth=6; ctx.strokeStyle='#ffd166'; ctx.stroke(); }
+      ctx.font=r.s*(c.up?0.6:0.4)+'px serif';
+      ctx.fillText(c.up ? c.a[0] : '⭐', r.x+r.s/2, r.y+r.s/2);
+    });
+  }
+};
+
+/* 9. SHAPES: drag each shape into its matching hole. Babies get 3 shapes and a bigger target. */
+const SHAPES=[['circle','Circle','#ff6b9d'],['square','Square','#ffd166'],['triangle','Triangle','#7bdff2'],['star','Star','#b8f26b']];
+let sb=null;
+function newShapeBoard(){
+  const kinds=SHAPES.slice(0, childAge==='baby' ? 3 : 4);
+  return {holes:shuffled(kinds), pieces:shuffled(kinds).map(k=>({k, placed:false, drag:null}))};
+}
+function shapePath(kind,x,y,r){
+  ctx.beginPath();
+  if(kind==='circle') ctx.arc(x,y,r,0,Math.PI*2);
+  else if(kind==='square') ctx.rect(x-r*0.85,y-r*0.85,r*1.7,r*1.7);
+  else if(kind==='triangle'){ ctx.moveTo(x,y-r); ctx.lineTo(x+r*0.95,y+r*0.75); ctx.lineTo(x-r*0.95,y+r*0.75); ctx.closePath(); }
+  else { for(let i=0;i<10;i++){ const a=i*Math.PI/5-Math.PI/2, rr=i%2?r*0.45:r; ctx.lineTo(x+Math.cos(a)*rr, y+Math.sin(a)*rr); } ctx.closePath(); }
+}
+function shapeLayout(){
+  // Landscape: holes in a top row, pieces in a bottom row. Portrait: two columns, so shapes stay big on phones.
+  const n=sb.holes.length, tall=H>W;
+  const r=tall ? Math.min(W*0.18, H/n*0.32) : Math.min(W/n, H/2)*0.3;
+  const slot=(i,side)=> tall ? {x:W*(side?0.72:0.28), y:(i+0.5)*H/n} : {x:(i+0.5)*W/n, y:H*(side?0.74:0.3)};
+  const hole=k=>slot(sb.holes.indexOf(k),0);
+  const pos=p=> p.placed ? hole(p.k) : p.drag ? p.drag : slot(sb.pieces.indexOf(p),1);
+  return {r, hole, pos};
+}
+function placeShape(p, L){
+  const b=sb; p.placed=true; p.drag=null;
+  const h=L.hole(p.k); burst(h.x,h.y,p.k[2],20); note(PENTA[5+SHAPES.indexOf(p.k)],0.5);
+  speak(p.k[1]+'!');
+  if(sb.pieces.every(q=>q.placed)){
+    celebrate();
+    setTimeout(()=>{ if(mode==='shapes' && sb===b) sb=newShapeBoard(); }, 2500);
+  }
+}
+MODES.shapes={
+  name:'🔷 Shapes', bg:'#10283a',
+  enter(){ sb=newShapeBoard(); },
+  down(x,y,id){
+    const L=shapeLayout();
+    const p=sb.pieces.find(p=>!p.placed && !p.drag && Math.hypot(L.pos(p).x-x, L.pos(p).y-y) < L.r*1.3);
+    if(p){ p.drag={id,x,y}; note(PENTA[2],0.2,0.15); }
+  },
+  move(x,y,id){ const p=sb.pieces.find(p=>p.drag && p.drag.id===id); if(p){ p.drag.x=x; p.drag.y=y; } },
+  up(id){
+    const p=sb.pieces.find(p=>p.drag && p.drag.id===id); if(!p) return;
+    const L=shapeLayout(), h=L.hole(p.k);
+    if(Math.hypot(h.x-p.drag.x, h.y-p.drag.y) < L.r*(childAge==='baby' ? 1.6 : 1)) placeShape(p, L);
+    else { p.drag=null; note(PENTA[0],0.25,0.12); }
+  },
+  key(){ const p=sb.pieces.find(p=>!p.placed); if(p) placeShape(p, shapeLayout()); },
+  draw(){
+    const L=shapeLayout();
+    for(const k of sb.holes){
+      const h=L.hole(k); shapePath(k[0],h.x,h.y,L.r);
+      ctx.fillStyle='rgba(0,0,0,.25)'; ctx.fill();
+      ctx.setLineDash([12,10]); ctx.lineWidth=5; ctx.strokeStyle=k[2]; ctx.stroke(); ctx.setLineDash([]);
+    }
+    for(const p of sb.pieces){
+      const q=L.pos(p); shapePath(p.k[0],q.x,q.y,L.r*(p.drag?1.08:1));
+      ctx.fillStyle=p.k[2]; ctx.fill(); ctx.lineWidth=4; ctx.strokeStyle='rgba(255,255,255,.8)'; ctx.stroke();
+    }
+    if(W>=H && !sb.pieces.some(p=>p.placed||p.drag)){
+      ctx.fillStyle='rgba(255,255,255,.45)'; ctx.font=cfont(18,3.4,28); ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText('Drag each shape into its home!', W/2, H*0.52);
+    }
+  }
+};
+
+/* 10. XYLOPHONE: 8 bars, a C-major scale. Keys 1-8 (or A S D F G H J K) play each bar. */
+const XYLO=[[261.63,'#e63946'],[293.66,'#f77f2e'],[329.63,'#ffd166'],[349.23,'#2a9d8f'],
+            [392,'#4cc9f0'],[440,'#4361ee'],[493.88,'#9d4edd'],[523.25,'#ff70a6']];
+const XYLO_KEYS='12345678', XYLO_ROW='asdfghjk';
+let xyGlow=new Array(XYLO.length).fill(0), xyLast={};
+function xyloHit(b){ xyGlow[b]=1; note(XYLO[b][0],0.9,0.3); burst((b+0.5)*W/XYLO.length, H*0.5, XYLO[b][1], 8); }
+MODES.xylophone={
+  name:'🎼 Xylophone', bg:'#2a1c12',
+  enter(){ xyLast={}; },
+  down(x,y,id){ const b=Math.max(0,Math.min(XYLO.length-1,Math.floor(x/(W/XYLO.length)))); xyLast[id]=b; xyloHit(b); },
+  move(x,y,id){ const b=Math.max(0,Math.min(XYLO.length-1,Math.floor(x/(W/XYLO.length)))); if(xyLast[id]!==b){ xyLast[id]=b; xyloHit(b); } },
+  up(id){ delete xyLast[id]; },
+  key(e){
+    const k=(e && e.key || '').toLowerCase();
+    const i=Math.max(XYLO_KEYS.indexOf(k), XYLO_ROW.indexOf(k));
+    xyloHit(i>=0 ? i : Math.floor(Math.random()*XYLO.length));
+  },
+  draw(){
+    const bw=W/XYLO.length;
+    ctx.fillStyle='#6b4a2b'; ctx.fillRect(0,H*0.3,W,14); ctx.fillRect(0,H*0.7-14,W,14);
+    for(let i=0;i<XYLO.length;i++){
+      const g=xyGlow[i]; xyGlow[i]=Math.max(0,g-0.04);
+      const h=H*(0.85-i*0.045), x=i*bw+bw*0.12, y=(H-h)/2+Math.sin(g*20)*g*6;
+      roundRect(x,y,bw*0.76,h,Math.min(18,bw*0.2));
+      ctx.fillStyle=XYLO[i][1]; ctx.fill();
+      if(g>0){ ctx.fillStyle='rgba(255,255,255,'+g*0.45+')'; ctx.fill(); }
+      ctx.fillStyle='rgba(255,255,255,.75)';
+      ctx.beginPath(); ctx.arc(x+bw*0.38,y+18,6,0,7); ctx.arc(x+bw*0.38,y+h-18,6,0,7); ctx.fill();
+    }
+  }
+};
+
 /* ================= input ================= */
 let startGone=false;
 const panel=document.getElementById('panel');
@@ -968,7 +1124,9 @@ document.getElementById('btnEndSession').onclick = () => {
 document.getElementById('btnSound').textContent = soundOn ? '🔊 Sound: on' : '🔇 Sound: off';
 document.getElementById('btnVoice').textContent = voiceOn ? '🗣️ Voice: on' : '🤐 Voice: off';
 
-setMode('smash');
+// play.html?mode=memory opens straight into that mode (used by the games page)
+const startMode=new URLSearchParams(location.search).get('mode');
+setMode(Object.prototype.hasOwnProperty.call(MODES, startMode) ? startMode : 'smash');
 
 /* ================= presence (graceful) ================= */
 const liveEl=document.getElementById('live');

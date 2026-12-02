@@ -1,7 +1,7 @@
 {
   "name": "TinyTaps — play world for tiny hands",
   "short_name": "TinyTaps",
-  "description": "7 free play modes for babies and toddlers. No ads, no tracking. Works offline.",
+  "description": "10 free play modes for babies and toddlers. No ads, no tracking. Works offline.",
   "start_url": "/play.html",
   "scope": "/",
   "display": "fullscreen",

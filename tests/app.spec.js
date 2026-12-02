@@ -1,7 +1,7 @@
 // @ts-check
 const { test, expect } = require('@playwright/test');
 
-const MODES = ['smash', 'bubbles', 'paint', 'animals', 'music', 'peekaboo', 'colors'];
+const MODES = ['smash', 'bubbles', 'paint', 'animals', 'music', 'peekaboo', 'colors', 'memory', 'shapes', 'xylophone'];
 
 /**
  * Collect uncaught page errors and console.errors. Failures to reach the external
@@ -39,11 +39,11 @@ test.describe('site pages', () => {
     await expect(page).toHaveTitle(/TinyTaps/);
     await expect(page.locator('#heroTitle')).toContainText('TinyTaps');
     await expect(page.locator('#heroCta')).toHaveAttribute('href', 'play.html');
-    await expect(page.locator('.mode-card')).toHaveCount(7);
+    await expect(page.locator('.mode-card')).toHaveCount(MODES.length);
     expect(errors).toEqual([]);
   });
 
-  for (const [path, title] of [['/tips.html', /Tips/], ['/about.html', /About/]]) {
+  for (const [path, title] of [['/games.html', /Games/], ['/tips.html', /Tips/], ['/about.html', /About/]]) {
     test(`${path} renders without errors`, async ({ page }) => {
       const errors = trackErrors(page);
       await page.goto(path);
@@ -53,8 +53,27 @@ test.describe('site pages', () => {
     });
   }
 
+  test('games page lists every mode and each card opens that mode', async ({ page }) => {
+    const errors = trackErrors(page);
+    await page.goto('/games.html');
+    const cards = page.locator('.game-card');
+    await expect(cards).toHaveCount(MODES.length);
+    expect(await cards.evaluateAll(as => as.map(a => a.dataset.mode))).toEqual(MODES);
+    await page.locator('.game-card[data-mode="shapes"]').click();
+    await expect(page).toHaveURL(/play\.html\?mode=shapes$/);
+    expect(await page.evaluate(() => mode)).toBe('shapes');
+    expect(errors).toEqual([]);
+  });
+
+  test('unknown ?mode= falls back to smash', async ({ page }) => {
+    for (const bad of ['nope', 'toString', '']) {
+      await page.goto('/play.html?mode=' + bad);
+      expect(await page.evaluate(() => mode), bad).toBe('smash');
+    }
+  });
+
   test('clean URLs serve the same pages', async ({ request }) => {
-    for (const p of ['/play', '/tips', '/about']) {
+    for (const p of ['/play', '/games', '/tips', '/about']) {
       const res = await request.get(p, { maxRedirects: 0 });
       expect(res.status(), p).toBe(200);
       expect(await res.text()).toContain('<title>');
@@ -62,7 +81,7 @@ test.describe('site pages', () => {
   });
 
   test('no internal link is broken', async ({ page, request }) => {
-    for (const p of ['/', '/tips.html', '/about.html', '/play.html']) {
+    for (const p of ['/', '/games.html', '/tips.html', '/about.html', '/play.html']) {
       await page.goto(p);
       const hrefs = await page.$$eval('a[href]', as => as.map(a => a.getAttribute('href')));
       for (const h of hrefs) {
@@ -89,7 +108,7 @@ test.describe('site pages', () => {
   });
 
   test('fonts load via <link>, never CSS @import (Chrome mis-parses @import split across CDN chunks)', async ({ page, request }) => {
-    for (const p of ['/index.html', '/play.html', '/tips.html', '/about.html']) {
+    for (const p of ['/index.html', '/play.html', '/games.html', '/tips.html', '/about.html']) {
       expect(await (await request.get(p)).text(), p).not.toMatch(/@import/);
     }
     await page.goto('/');
@@ -120,7 +139,7 @@ test.describe('play app', () => {
     await page.locator('#holdzone').click();
     await expect(page.locator('#panel')).toBeHidden();
     await openParentMenu(page);
-    await expect(page.locator('#panel button.mode')).toHaveCount(7);
+    await expect(page.locator('#panel button.mode')).toHaveCount(MODES.length);
     await page.locator('#btnClose').click();
     await expect(page.locator('#panel')).toBeHidden();
   });
@@ -233,6 +252,58 @@ test.describe('play app', () => {
     expect(ok).toBe(true);
   });
 
+  test('memory: a matching pair stays up, a mismatch flips back, a full board celebrates', async ({ page }) => {
+    await startPlay(page);
+    await page.evaluate(() => { childAge = 'toddler'; setMode('memory'); });
+    const centers = await page.evaluate(() => memRects().map(r => [r.x + r.s / 2, r.y + r.s / 2]));
+    const emojis = await page.evaluate(() => mem.cards.map(c => c.a[0]));
+    expect(emojis).toHaveLength(6);
+    const tap = i => page.mouse.click(centers[i][0], centers[i][1]);
+    // mismatch
+    const other = emojis.findIndex(e => e !== emojis[0]);
+    await tap(0); await tap(other);
+    expect(await page.evaluate(() => mem.lock)).toBe(true);
+    await expect.poll(() => page.evaluate(() => mem.cards.filter(c => c.up).length)).toBe(0);
+    // match everything
+    const done = new Set();
+    for (let i = 0; i < emojis.length; i++) {
+      if (done.has(i)) continue;
+      const j = emojis.findIndex((e, k) => k !== i && e === emojis[i]);
+      await tap(i); await tap(j); done.add(i); done.add(j);
+    }
+    expect(await page.evaluate(() => mem.cards.every(c => c.done))).toBe(true);
+    expect(await page.evaluate(() => cheer !== null)).toBe(true);
+  });
+
+  test('shapes: dropping on the right hole places it, the wrong hole sends it home', async ({ page }) => {
+    await startPlay(page);
+    await page.evaluate(() => { childAge = 'toddler'; setMode('shapes'); });
+    const drag = async (from, to) => {
+      await page.mouse.move(from.x, from.y); await page.mouse.down();
+      await page.mouse.move(to.x, to.y, { steps: 8 }); await page.mouse.up();
+    };
+    const geo = () => page.evaluate(() => { const L = shapeLayout();
+      return sb.pieces.map(p => ({ kind: p.k[0], placed: p.placed, at: L.pos(p), home: L.hole(p.k) })); });
+    let g = await geo();
+    const wrong = g.find(p => p.kind !== g[0].kind).home;
+    await drag(g[0].at, wrong);
+    expect((await geo())[0].placed).toBe(false);
+    for (let i = 0; i < g.length; i++) { const p = (await geo())[i]; await drag(p.at, p.home); }
+    expect((await geo()).every(p => p.placed)).toBe(true);
+    expect(await page.evaluate(() => cheer !== null)).toBe(true);
+  });
+
+  test('xylophone: keys 1-8 and A-K play the matching bar, low to high', async ({ page }) => {
+    await startPlay(page);
+    await page.evaluate(() => {
+      setMode('xylophone'); window.__freqs = [];
+      note = (f) => window.__freqs.push(f);
+    });
+    for (const k of ['1', '8', 'a', 'k']) await page.keyboard.press(k);
+    const f = await page.evaluate(() => window.__freqs);
+    expect(f).toEqual([261.63, 523.25, 261.63, 523.25]);
+  });
+
   test('canvas text uses a real pixel font size (regression: CSS clamp() is invalid in ctx.font)', async ({ page }) => {
     await page.goto('/play.html');
     const font = await page.evaluate(() => { ctx.font = cfont(40, 9, 90, true); return ctx.font; });
@@ -269,7 +340,7 @@ test.describe('PWA', () => {
     await page.reload();
     await page.waitForFunction(() => !!navigator.serviceWorker.controller);
     await context.setOffline(true);
-    for (const p of ['/play.html', '/play', '/', '/tips', '/about.html']) {
+    for (const p of ['/play.html', '/play', '/', '/games', '/tips', '/about.html']) {
       await page.goto(p);
       await expect(page.locator('body'), p).toContainText('TinyTaps');
     }
