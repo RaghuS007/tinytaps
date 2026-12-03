@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#08111f">
+<title>Baby Keyboard Smash: A Safe Game for Babies — TinyTaps</title>
+<meta name="description" content="Why babies love smashing keyboards, and how to let them do it safely: a free fullscreen game where every key makes colours, letters and gentle music.">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="canonical" href="https://playtinytaps.com/baby-keyboard-smash.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="TinyTaps">
+<meta property="og:title" content="Baby Keyboard Smash: A Safe Game for Babies — TinyTaps">
+<meta property="og:description" content="Why babies love smashing keyboards, and how to let them do it safely: a free fullscreen game where every key makes colours, letters and gentle music.">
+<meta property="og:image" content="https://playtinytaps.com/og-image.png">
+<meta property="og:url" content="https://playtinytaps.com/baby-keyboard-smash.html">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Baby keyboard smash: let them bang the keys, safely", "description": "Why babies love smashing keyboards, and how to let them do it safely: a free fullscreen game where every key makes colours, letters and gentle music.", "image": "https://playtinytaps.com/og-image.png", "datePublished": "2026-12-02", "dateModified": "2026-12-02", "author": {"@type": "Organization", "name": "TinyTaps", "url": "https://playtinytaps.com/"}, "publisher": {"@type": "Organization", "name": "TinyTaps", "url": "https://playtinytaps.com/"}, "mainEntityOfPage": "https://playtinytaps.com/baby-keyboard-smash.html"}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap">
+<style>
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  :root{--bg:#08111f;--bg2:#070d1a;--card:rgba(8,16,31,0.82);--card-border:rgba(159,211,255,0.18);--text:#f2f6ff;--text-muted:#c4d3ec;--text-dim:#7a90b8;--accent:#9fd3ff;--gold:#f0b429;--gold2:#ff8c00;--green:#34d399;--font:'Inter','Trebuchet MS','Segoe UI',sans-serif;}
+  html{scroll-behavior:smooth;}
+  body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh;overflow-x:hidden;line-height:1.6;}
+  #starfield{position:fixed;inset:0;pointer-events:none;z-index:0;}
+
+  nav{position:sticky;top:0;z-index:100;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);background:rgba(7,13,26,0.85);border-bottom:1px solid var(--card-border);}
+  .nav-inner{max-width:1100px;margin:0 auto;padding:0 24px;height:62px;display:flex;align-items:center;gap:16px;}
+  .nav-logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--text);font-size:1.18rem;font-weight:800;letter-spacing:-0.3px;flex-shrink:0;}
+  .nav-logo .logo-icon{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#1e3a5f,#0e2240);border:1px solid rgba(159,211,255,0.3);display:flex;align-items:center;justify-content:center;font-size:18px;}
+  .nav-links{display:flex;align-items:center;gap:4px;margin:0 auto;list-style:none;}
+  .nav-links a{display:flex;align-items:center;gap:6px;padding:7px 14px;border-radius:8px;text-decoration:none;color:var(--text-muted);font-size:0.9rem;font-weight:500;transition:background 0.18s,color 0.18s;}
+  .nav-links a:hover,.nav-links a.active{background:rgba(159,211,255,0.08);color:var(--text);}
+  .nav-cta{flex-shrink:0;display:inline-flex;align-items:center;gap:8px;padding:10px 22px;border-radius:999px;background:linear-gradient(90deg,var(--gold),var(--gold2));color:#0a0e1a;font-weight:700;font-size:0.92rem;text-decoration:none;box-shadow:0 4px 20px rgba(240,180,41,0.3);transition:transform 0.15s;white-space:nowrap;}
+  .nav-cta:hover{transform:translateY(-1px);}
+  @media(max-width:700px){.nav-links{display:none;}}
+
+  main{position:relative;z-index:1;max-width:900px;margin:0 auto;padding:32px 20px 80px;display:flex;flex-direction:column;gap:16px;}
+  .card{background:var(--card);border:1px solid var(--card-border);border-radius:20px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);padding:36px 40px;box-shadow:0 2px 40px rgba(0,0,0,0.35),inset 0 1px 0 rgba(255,255,255,0.06);}
+  @media(max-width:700px){.card{padding:24px 18px;} main{padding:18px 12px 60px;}}
+
+  .section-label{display:inline-flex;padding:6px 14px;border-radius:999px;background:rgba(159,211,255,0.08);border:1px solid rgba(159,211,255,0.2);font-size:0.75rem;font-weight:700;letter-spacing:1px;color:var(--accent);text-transform:uppercase;margin-bottom:16px;}
+  .section-title{font-size:clamp(1.6rem,4vw,2.4rem);font-weight:800;letter-spacing:-0.8px;line-height:1.2;margin-bottom:12px;}
+  .lead-text{font-size:1rem;color:var(--text-muted);line-height:1.7;}
+
+  .hero-cta{display:inline-flex;align-items:center;justify-content:center;gap:10px;width:100%;max-width:420px;padding:18px 28px;border-radius:14px;background:linear-gradient(90deg,#1e3460,#1a2d52);border:1px solid rgba(159,211,255,0.2);color:var(--text);font-family:var(--font);font-size:1.1rem;font-weight:700;text-decoration:none;box-shadow:0 4px 30px rgba(0,0,0,0.4),inset 0 1px 0 rgba(255,255,255,0.08);transition:transform 0.15s;}
+  .hero-cta:hover{transform:translateY(-2px);}
+
+  footer{position:relative;z-index:1;border-top:1px solid var(--card-border);padding:28px 24px;text-align:center;color:var(--text-dim);font-size:0.83rem;line-height:1.8;}
+  footer a{color:var(--accent);text-decoration:none;}
+  .footer-links{display:flex;flex-wrap:wrap;gap:6px 20px;justify-content:center;margin-bottom:10px;}
+
+  article.card h1{font-size:clamp(1.7rem,4.2vw,2.5rem);font-weight:800;letter-spacing:-0.8px;line-height:1.2;margin-bottom:14px;}
+  article.card h2{font-size:1.3rem;font-weight:800;letter-spacing:-0.3px;margin:30px 0 10px;}
+  article.card p,article.card li{font-size:1rem;color:var(--text-muted);line-height:1.75;}
+  article.card p{margin-bottom:12px;}
+  article.card ul,article.card ol{padding-left:22px;margin-bottom:14px;}
+  article.card li{margin-bottom:6px;}
+  article.card strong{color:var(--text);}
+  article.card a{color:var(--accent);}
+  .crumbs{font-size:0.82rem;color:var(--text-dim);margin-bottom:14px;}
+  .crumbs a{color:var(--text-dim);}
+  .meta{font-size:0.82rem;color:var(--text-dim);margin-bottom:22px;}
+  .callout{background:rgba(159,211,255,0.06);border:1px solid rgba(159,211,255,0.18);border-radius:14px;padding:16px 18px;margin:18px 0;}
+  .callout p{margin:0;}
+  .play-row{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 6px;}
+  .play-chip{display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:999px;background:rgba(240,180,41,0.12);border:1px solid rgba(240,180,41,0.3);color:var(--gold) !important;font-weight:700;font-size:0.9rem;text-decoration:none;}
+  .more-guides{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-top:14px;}
+  .more-guides a{display:block;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);border-radius:14px;padding:16px;text-decoration:none;color:var(--text) !important;font-weight:700;font-size:0.92rem;line-height:1.4;}
+  .more-guides a span{display:block;font-size:1.5rem;margin-bottom:6px;}
+</style>
+</head>
+<body>
+<canvas id="starfield"></canvas>
+
+<nav role="navigation" aria-label="Main navigation">
+  <div class="nav-inner">
+    <a href="index.html" class="nav-logo">
+      <div class="logo-icon">👶</div>
+      TinyTaps
+    </a>
+    <ul class="nav-links" role="list">
+      <li><a href="index.html">🏠 Home</a></li>
+      <li><a href="games.html">🎮 Games</a></li>
+      <li><a href="tips.html">💡 Tips</a></li>
+      <li><a href="about.html">ℹ️ About</a></li>
+    </ul>
+    <a href="play.html" class="nav-cta">▶ Start Playing</a>
+  </div>
+</nav>
+
+<main>
+  <article class="card">
+    <div class="crumbs" role="navigation" aria-label="Breadcrumb"><a href="index.html">Home</a> › <a href="tips.html">Parent guides</a></div>
+    <h1>Baby keyboard smash: let them bang the keys, safely</h1>
+    <div class="meta">Updated 2 December 2026 · TinyTaps parent guide</div>
+    <p>If you work on a laptop and have a baby, you know the moment. You look away for two seconds and tiny hands are slapping the keyboard. Emails get sent, tabs close, and the screen fills with "jjjjjjjjjjjjj". Pulling the laptop away usually ends in tears.</p>
+    <p>A <strong>baby keyboard smash game</strong> turns that moment into play. The screen goes fullscreen, every key makes something happen, and nothing your baby presses can reach your files, email or browser tabs.</p>
+
+    <h2>Why do babies love smashing keyboards?</h2>
+    <p>From around 6–9 months, babies are discovering <strong>cause and effect</strong>: "when I do this, that happens". A keyboard is the perfect toy for it. It has dozens of buttons, every press gives an instant reaction, and it is the thing the grown-ups are always touching. Babies copy what they see you doing, so your laptop is naturally fascinating.</p>
+    <p>Fighting that curiosity rarely works. Giving it a safe outlet for a few supervised minutes usually does.</p>
+
+    <h2>What a good keyboard smash game should do</h2>
+    <ul>
+      <li><strong>Go fullscreen</strong>, so there are no tabs, buttons or links to click by accident.</li>
+      <li><strong>React to every key</strong>, including random mashing with the whole palm.</li>
+      <li><strong>Sound pleasant, even in chaos.</strong> TinyTaps uses a pentatonic (five-note) scale, so any combination of keys sounds musical rather than jarring.</li>
+      <li><strong>Have no ads and nothing to buy</strong>, so a stray tap can't open an app store or a video.</li>
+      <li><strong>Have a hidden way out for grown-ups.</strong> In TinyTaps you hold the top-left corner for 2 seconds to open the parent menu.</li>
+    </ul>
+
+    <h2>How to set up TinyTaps for keyboard smashing</h2>
+    <ol>
+      <li>Open <a href="play.html">TinyTaps</a> on your laptop or desktop.</li>
+      <li>Click once or press any key. TinyTaps switches to fullscreen.</li>
+      <li>Hand over the keyboard. Each key sends up a burst of colour, a musical note and sometimes a floating letter, number or animal.</li>
+      <li>When you need the laptop back, hold the top-left corner of the screen for 2 seconds to open the parent menu, then end the session.</li>
+    </ol>
+    <div class="play-row"><a class="play-chip" href="play.html?mode=smash">✨ Smash</a><a class="play-chip" href="play.html?mode=music">🎹 Music</a><a class="play-chip" href="play.html?mode=xylophone">🎼 Xylophone</a></div>
+
+    <div class="callout"><p><strong>One honest limit:</strong> no website can block every system shortcut. The Esc key, the Windows key, Cmd+Tab and similar keys belong to your computer, not the browser. If your baby leaves fullscreen, TinyTaps pauses and shows a big "Resume play" button. It's still best to stay within arm's reach. See <a href="lock-screen-for-toddler.html">how to lock your device for a toddler</a> for phones and tablets.</p></div>
+
+    <h2>Protect the laptop, too</h2>
+    <ul>
+      <li>Save and close important work before handing it over.</li>
+      <li>Keep drinks and snacks away from the keyboard. Sticky hands are worse for keys than smashing.</li>
+      <li>A cheap external keyboard is a great "baby keyboard". It saves your laptop's keys and gives your baby something they can pull around.</li>
+    </ul>
+
+    <h2>How long is OK?</h2>
+    <p>Keep it short and do it together. The <a href="https://www.who.int/news/item/24-04-2019-to-grow-up-healthy-children-need-to-sit-less-and-play-more" rel="noopener">WHO</a> recommends no sedentary screen time for children under 2, and no more than an hour a day for 2–4 year olds. The American Academy of Pediatrics advises avoiding screen media (other than video chat) before about 18 months, and choosing high-quality content used together with a parent from 18–24 months. A few minutes of supervised keyboard play, with you naming the colours and letters, is very different from hours of video. TinyTaps' parent menu has an optional screen-time limit (5–20 minutes) that ends the session with a gentle "sleeping" screen.</p>
+
+  </article>
+
+  <section class="card" aria-labelledby="moreTitle">
+    <h2 id="moreTitle" style="font-size:1.1rem;font-weight:800">More parent guides</h2>
+    <div class="more-guides"><a href="toddler-typing-game.html"><span aria-hidden="true">🔤</span>Toddler typing game: letters & numbers</a><a href="toddler-games-offline.html"><span aria-hidden="true">✈️</span>Offline games for flights & car trips</a><a href="lock-screen-for-toddler.html"><span aria-hidden="true">🔒</span>Lock your phone or tablet for a toddler</a></div>
+  </section>
+
+  <div style="text-align:center;padding:8px 0">
+    <a href="play.html" class="hero-cta">▶ Try TinyTaps now — it's free</a>
+  </div>
+</main>
+
+<footer>
+  <div class="footer-links">
+    <a href="index.html">Home</a>
+    <a href="games.html">Games</a>
+    <a href="tips.html">Tips</a>
+    <a href="about.html">About &amp; Privacy</a>
+    <a href="play.html">Play</a>
+  </div>
+  Made with ❤️ by a dad in Bengaluru for his son. Free forever.<br>
+  <span style="font-size:0.78rem;opacity:0.55;letter-spacing:0.8px">PLAYTINYTAPS.COM</span>
+</footer>
+
+<script>
+(function(){
+  const cv=document.getElementById('starfield'),cx=cv.getContext('2d');
+  let W=0,H=0;const stars=[];
+  function resize(){W=innerWidth;H=innerHeight;cv.width=W;cv.height=H;}
+  addEventListener('resize',resize);resize();
+  for(let i=0;i<80;i++) stars.push({x:Math.random(),y:Math.random(),r:0.5+Math.random()*2,a:Math.random(),da:0.003+Math.random()*0.006,hasCrescent:Math.random()<0.4});
+  function loop(){
+    cx.clearRect(0,0,W,H);
+    for(const s of stars){
+      s.a+=s.da; if(s.a>1||s.a<0) s.da=-s.da;
+      const x=s.x*W,y=s.y*H;
+      if(s.hasCrescent){cx.beginPath();cx.arc(x,y,s.r*2.8,0,Math.PI*2);cx.strokeStyle=`rgba(200,220,255,${s.a*0.35})`;cx.lineWidth=1;cx.stroke();cx.beginPath();cx.arc(x,y,s.r*0.7,0,Math.PI*2);cx.fillStyle=`rgba(230,240,255,${s.a*0.9})`;cx.fill();}
+      else{cx.beginPath();cx.arc(x,y,s.r,0,Math.PI*2);cx.fillStyle=`rgba(210,230,255,${s.a*0.8})`;cx.fill();}
+    }
+    requestAnimationFrame(loop);
+  }
+  loop();
+})();
+</script>
+</body>
+</html>

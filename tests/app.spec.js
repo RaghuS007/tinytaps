@@ -1,6 +1,7 @@
 // @ts-check
 const { test, expect } = require('@playwright/test');
 
+const GUIDES = ['/baby-keyboard-smash.html', '/toddler-typing-game.html', '/toddler-games-offline.html', '/lock-screen-for-toddler.html'];
 const MODES = ['smash', 'bubbles', 'paint', 'animals', 'music', 'peekaboo', 'colors', 'memory', 'shapes', 'xylophone'];
 
 /**
@@ -43,7 +44,7 @@ test.describe('site pages', () => {
     expect(errors).toEqual([]);
   });
 
-  for (const [path, title] of [['/games.html', /Games/], ['/tips.html', /Tips/], ['/about.html', /About/]]) {
+  for (const [path, title] of [['/games.html', /Games/], ['/tips.html', /Tips/], ['/about.html', /About/], ...GUIDES.map(g => [g, /TinyTaps/])]) {
     test(`${path} renders without errors`, async ({ page }) => {
       const errors = trackErrors(page);
       await page.goto(path);
@@ -73,7 +74,7 @@ test.describe('site pages', () => {
   });
 
   test('SEO: one canonical + h1 per page, social tags, valid JSON-LD', async ({ page }) => {
-    const pages = { '/': '/', '/games.html': '/games.html', '/play.html': '/play.html', '/tips.html': '/tips.html', '/about.html': '/about.html' };
+    const pages = { '/': '/', '/games.html': '/games.html', '/play.html': '/play.html', '/tips.html': '/tips.html', '/about.html': '/about.html', ...Object.fromEntries(GUIDES.map(g => [g, g])) };
     for (const [p, canon] of Object.entries(pages)) {
       await page.goto(p);
       const seo = await page.evaluate(() => ({
@@ -96,8 +97,14 @@ test.describe('site pages', () => {
     expect(robots.ok()).toBeTruthy();
     expect(await robots.text()).toContain('Sitemap: https://playtinytaps.com/sitemap.xml');
     const map = await (await request.get('/sitemap.xml')).text();
-    for (const p of ['/', '/games.html', '/play.html', '/tips.html', '/about.html'])
+    for (const p of ['/', '/games.html', '/play.html', '/tips.html', '/about.html', ...GUIDES])
       expect(map, p).toContain('<loc>https://playtinytaps.com' + p + '</loc>');
+  });
+
+  test('every guide is linked from the Tips page', async ({ page }) => {
+    await page.goto('/tips.html');
+    const hrefs = await page.$$eval('a.guide-card', as => as.map(a => '/' + a.getAttribute('href')));
+    for (const g of GUIDES) expect(hrefs, g).toContain(g);
   });
 
   test('clean URLs serve the same pages', async ({ request }) => {
@@ -109,7 +116,7 @@ test.describe('site pages', () => {
   });
 
   test('no internal link is broken', async ({ page, request }) => {
-    for (const p of ['/', '/games.html', '/tips.html', '/about.html', '/play.html']) {
+    for (const p of ['/', '/games.html', '/tips.html', '/about.html', '/play.html', ...GUIDES]) {
       await page.goto(p);
       const hrefs = await page.$$eval('a[href]', as => as.map(a => a.getAttribute('href')));
       for (const h of hrefs) {
@@ -136,7 +143,7 @@ test.describe('site pages', () => {
   });
 
   test('fonts load via <link>, never CSS @import (Chrome mis-parses @import split across CDN chunks)', async ({ page, request }) => {
-    for (const p of ['/index.html', '/play.html', '/games.html', '/tips.html', '/about.html']) {
+    for (const p of ['/index.html', '/play.html', '/games.html', '/tips.html', '/about.html', ...GUIDES]) {
       expect(await (await request.get(p)).text(), p).not.toMatch(/@import/);
     }
     await page.goto('/');
