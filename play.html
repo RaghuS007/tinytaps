@@ -422,8 +422,9 @@ function hintText(t){
 /* ================= celebration streaks ================= */
 let tapCount=0, sessionSmashes=0, sessionStart=0;
 const liveCounterEl=document.getElementById('liveCounter');
+let pendingTaps=0; // sent to the presence worker in batches
 function registerTap(){
-  tapCount++; sessionSmashes++;
+  tapCount++; sessionSmashes++; pendingTaps++;
   liveCounterEl.textContent='✋ '+sessionSmashes;
   if(tapCount%25===0) celebrate();
 }
@@ -1134,19 +1135,28 @@ setMode(Object.prototype.hasOwnProperty.call(MODES, startMode) ? startMode : 'sm
 
 /* ================= presence (graceful) ================= */
 const liveEl=document.getElementById('live');
+let presenceWs=null;
 function connectPresence(){
   if(!PRESENCE_URL) return;
   try{
-    const ws=new WebSocket(PRESENCE_URL);
+    const ws=presenceWs=new WebSocket(PRESENCE_URL);
     ws.onmessage=e=>{ try{
-      const c=JSON.parse(e.data).count;
-      if(c>0) liveEl.textContent='🟢 '+c+(c===1?' little one':' little ones')+' playing right now';
+      const d=JSON.parse(e.data), c=d.count, t=d.total;
+      const parts=[];
+      if(c>0) parts.push('🟢 '+c+(c===1?' kid':' kids')+' smashing keyboards right now');
+      if(t>0) parts.push('⌨️ '+t.toLocaleString()+' keys smashed');
+      liveEl.textContent=parts.join(' · ');
     }catch(err){} };
-    ws.onclose=()=>{ liveEl.textContent=''; setTimeout(connectPresence, 10000); };
+    ws.onclose=()=>{ presenceWs=null; liveEl.textContent=''; setTimeout(connectPresence, 10000); };
     ws.onerror=()=>{ try{ws.close();}catch(e){} };
   }catch(e){}
 }
 connectPresence();
+setInterval(()=>{
+  if(pendingTaps>0 && presenceWs && presenceWs.readyState===1){
+    try{ presenceWs.send(JSON.stringify({taps:pendingTaps})); pendingTaps=0; }catch(e){}
+  }
+}, 10000);
 
 /* ================= PWA ================= */
 if('serviceWorker' in navigator){

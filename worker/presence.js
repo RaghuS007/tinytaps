@@ -1,7 +1,8 @@
 /**
  * TinyTaps presence counter.
  * One global Durable Object counts open WebSockets = devices playing now.
- * Privacy: no IDs, no IPs, no storage. The only state is the set of live sockets.
+ * It also keeps one all-time number: total keys smashed, sent by clients in batches.
+ * Privacy: no IDs, no IPs. The only stored value is that single total.
  * WebSocket Hibernation keeps idle connections free-tier friendly.
  */
 
@@ -19,8 +20,16 @@ export class Presence {
     return this.state.getWebSockets().filter(ws => ws.readyState === 1).length;
   }
 
-  broadcast() {
-    const msg = JSON.stringify({ count: this.liveCount() });
+  async total() {
+    return (await this.state.storage.get('total')) || 0;
+  }
+
+  async stats() {
+    return JSON.stringify({ count: this.liveCount(), total: await this.total() });
+  }
+
+  async broadcast() {
+    const msg = await this.stats();
     for (const ws of this.state.getWebSockets()) {
       try { ws.send(msg); } catch (e) { /* socket already gone */ }
     }
@@ -32,12 +41,12 @@ export class Presence {
     if (request.headers.get('Upgrade') === 'websocket') {
       const pair = new WebSocketPair();
       this.state.acceptWebSocket(pair[1]); // hibernation API
-      this.broadcast();
+      await this.broadcast();
       return new Response(null, { status: 101, webSocket: pair[0] });
     }
 
     if (url.pathname === '/count') {
-      return new Response(JSON.stringify({ count: this.liveCount() }), {
+      return new Response(await this.stats(), {
         headers: { 'content-type': 'application/json', ...CORS },
       });
     }
@@ -45,13 +54,21 @@ export class Presence {
     return new Response('TinyTaps presence: use /ws or /count', { headers: CORS });
   }
 
-  webSocketMessage(ws) {
-    // client keepalive ping -> reply with current count
-    try { ws.send(JSON.stringify({ count: this.liveCount() })); } catch (e) {}
+  async webSocketMessage(ws, message) {
+    // {"taps":n} adds to the all-time total; anything else is a keepalive ping
+    let taps = 0;
+    try { taps = Math.floor(JSON.parse(message).taps) || 0; } catch (e) {}
+    if (taps > 0) {
+      // cap per message (clients send every ~10s) so one tab can't inflate the total
+      await this.state.storage.put('total', (await this.total()) + Math.min(taps, 300));
+      await this.broadcast();
+      return;
+    }
+    try { ws.send(await this.stats()); } catch (e) {}
   }
 
-  webSocketClose() { this.broadcast(); }
-  webSocketError() { this.broadcast(); }
+  async webSocketClose() { await this.broadcast(); }
+  async webSocketError() { await this.broadcast(); }
 }
 
 export default {

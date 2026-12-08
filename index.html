@@ -427,7 +427,7 @@
     </p>
 
     <!-- Live stats -->
-    <div class="live-stats" id="liveBadge" aria-live="polite" aria-label="Live player count">
+    <div class="live-stats" id="liveBadge" aria-live="polite" aria-label="Live player count and keys smashed">
       <!-- Populated by JS -->
     </div>
 
@@ -615,7 +615,7 @@
 "use strict";
 
 /* ===== CONFIG ===== */
-const PRESENCE_COUNT_URL = "https://tinytaps-presence.midi-accelerator.workers.dev/count";
+const PRESENCE_COUNT_URL = "https://tinytaps-presence.raghu007-java.workers.dev/count";
 
 /* ===== STARFIELD ===== */
 (function(){
@@ -677,9 +677,10 @@ async function refreshCount(){
     const r = await fetch(PRESENCE_COUNT_URL);
     const d = await r.json();
     const el = document.getElementById('liveBadge');
-    if(d.count > 0){
-      el.innerHTML = `<span class="live-chip">🟢 ${d.count} ${d.count===1?'little one is':'little ones are'} playing right now</span>`;
-    }
+    let html = '';
+    if(d.count > 0) html += `<span class="live-chip">🟢 ${d.count} ${d.count===1?'kid is':'kids are'} smashing keyboards right now</span>`;
+    if(d.total > 0) html += `<span class="live-chip">⌨️ ${Number(d.total).toLocaleString()} keys smashed</span>`;
+    el.innerHTML = html;
   }catch(e){}
 }
 refreshCount(); setInterval(refreshCount, 15000);

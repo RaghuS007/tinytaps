@@ -44,6 +44,16 @@ test.describe('site pages', () => {
     expect(errors).toEqual([]);
   });
 
+  test('landing shows kids smashing right now and total keys smashed', async ({ page }) => {
+    await page.route(/workers\.dev\/count/, r => r.fulfill({
+      json: { count: 1, total: 98765 }, headers: { 'Access-Control-Allow-Origin': '*' },
+    }));
+    await page.goto('/');
+    await expect(page.locator('#liveBadge .live-chip')).toHaveText([
+      '🟢 1 kid is smashing keyboards right now', '⌨️ 98,765 keys smashed',
+    ]);
+  });
+
   for (const [path, title] of [['/games.html', /Games/], ['/tips.html', /Tips/], ['/about.html', /About/], ...GUIDES.map(g => [g, /TinyTaps/])]) {
     test(`${path} renders without errors`, async ({ page }) => {
       const errors = trackErrors(page);
@@ -208,6 +218,20 @@ test.describe('play app', () => {
     expect(await page.evaluate(() => tapCount)).toBe(25);
     expect(await page.evaluate(() => cheer !== null)).toBeTruthy();
     await expect(page.locator('#liveCounter')).toContainText('25');
+  });
+
+  test('taps are sent to the presence worker in batches; parent menu shows kids now and keys smashed', async ({ page }) => {
+    test.setTimeout(40000);
+    const sent = [];
+    await page.routeWebSocket(/workers\.dev\/ws/, ws => {
+      ws.send(JSON.stringify({ count: 3, total: 12345 }));
+      ws.onMessage(m => sent.push(JSON.parse(String(m))));
+    });
+    await startPlay(page);
+    for (let i = 0; i < 5; i++) await page.mouse.click(300 + i * 10, 300);
+    await expect.poll(() => sent, { timeout: 15000 }).toEqual([{ taps: 5 }]);
+    await openParentMenu(page);
+    await expect(page.locator('#live')).toHaveText('🟢 3 kids smashing keyboards right now · ⌨️ 12,345 keys smashed');
   });
 
   test('End Session shows the smash report with the score and site URL', async ({ page }) => {
