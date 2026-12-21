@@ -212,7 +212,7 @@
       <div class="srow"><span>Chaos level:</span><b id="stChaos">Tiny chaos</b></div>
     </div>
     <div class="feedback" id="stFeedback">😄 Just getting started</div>
-    <button class="rbtn primary" id="btnCopyShare">📋 Copy this to share with a parent</button>
+    <button class="rbtn primary" id="btnCopyShare">💌 Send to a tired parent</button>
     <button class="rbtn" id="btnChallenge">🔥 Challenge another toddler</button>
     <button class="rbtn" id="btnCopyChaos">📷 Copy this chaos</button>
     <button class="rbtn keep" id="btnKeepSmashing">↺ Keep smashing</button>
@@ -1024,7 +1024,11 @@ function showReportToast(msg){
 }
 async function copyText(t){ try{ await navigator.clipboard.writeText(t); return true; }catch(e){ return false; } }
 document.getElementById('btnCopyShare').onclick=async()=>{
-  if (await copyText(reportText())) {
+  const txt=reportText();
+  try{
+    if(navigator.share){ await navigator.share({title:'TinyTaps Smash Report', text:txt}); return; }
+  }catch(e){ return; } // user dismissed the share sheet
+  if (await copyText(txt)) {
     showReportToast('Report copied. Paste it into Messages, WhatsApp Web, or Slack. 💌');
   } else {
     showReportToast('Could not copy — try again.');
