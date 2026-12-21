@@ -18,6 +18,7 @@
 <meta property="og:url" content="https://playtinytaps.com/">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "TinyTaps", "url": "https://playtinytaps.com/", "description": "A free, fullscreen play world for babies and toddlers: keyboard smash, bubbles, painting, animal sounds, peekaboo, colours, memory, shapes and xylophone.", "applicationCategory": "GameApplication", "genre": "Educational game", "operatingSystem": "Any (web browser)", "browserRequirements": "Requires JavaScript", "isAccessibleForFree": true, "inLanguage": "en", "image": "https://playtinytaps.com/og-image.png", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "audience": {"@type": "PeopleAudience", "suggestedMinAge": 0.5, "suggestedMaxAge": 3}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is a baby keyboard smash?","acceptedAnswer":{"@type":"Answer","text":"A baby keyboard smash is when a baby or toddler presses keys and taps the screen freely, and the screen answers with colours, shapes and gentle sounds. TinyTaps turns that happy smashing into safe, fullscreen play — no typing lessons and no rules."}},{"@type":"Question","name":"What age is TinyTaps for?","acceptedAnswer":{"@type":"Answer","text":"TinyTaps is designed for babies and toddlers roughly 6 to 36 months old. Older children enjoy the memory, shapes and xylophone modes too."}},{"@type":"Question","name":"Is TinyTaps free?","acceptedAnswer":{"@type":"Answer","text":"Yes. TinyTaps is completely free, with no ads, no accounts and nothing to buy. It is made by a parent and will stay free."}},{"@type":"Question","name":"Does TinyTaps work offline?","acceptedAnswer":{"@type":"Answer","text":"Yes. Add TinyTaps to your home screen once and it works offline — on flights, in the car or anywhere without internet."}},{"@type":"Question","name":"Is it safe? Any ads or tracking?","acceptedAnswer":{"@type":"Answer","text":"TinyTaps has no ads, no accounts and no tracking of your child. The only thing it counts is how many devices are playing right now, anonymously."}},{"@type":"Question","name":"How do I change settings or exit?","acceptedAnswer":{"@type":"Answer","text":"Hold the top-left corner of the screen for 2 seconds to open the parent panel, where you can change the mode, adjust sound and visuals, or exit fullscreen. Little fingers can't reach it by accident."}}]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap">
@@ -353,6 +354,54 @@
     margin-bottom: 16px;
   }
 
+  /* ======= PARENT GUIDES ======= */
+  .guides-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+  .guide-card {
+    display: flex; align-items: flex-start; gap: 12px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 14px; padding: 18px;
+    text-decoration: none; color: inherit;
+    transition: background 0.18s, border-color 0.18s, transform 0.15s;
+  }
+  .guide-card:hover {
+    background: rgba(159,211,255,0.06);
+    border-color: rgba(159,211,255,0.2);
+    transform: translateY(-2px);
+  }
+  .guide-card .g-icon { font-size: 1.6rem; flex-shrink: 0; line-height: 1; margin-top: 2px; }
+  .guide-card .g-name { font-weight: 700; font-size: 0.97rem; margin-bottom: 3px; }
+  .guide-card .g-desc { font-size: 0.82rem; color: var(--text-muted); line-height: 1.4; }
+
+  /* ======= FAQ ======= */
+  .faq-list { display: flex; flex-direction: column; gap: 10px; }
+  .faq-item {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .faq-item summary {
+    list-style: none; cursor: pointer;
+    padding: 16px 20px;
+    font-weight: 600; font-size: 0.97rem; color: var(--text);
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .faq-item summary::-webkit-details-marker { display: none; }
+  .faq-item summary::after {
+    content: '+'; color: var(--accent); font-size: 1.3rem; font-weight: 400;
+    transition: transform 0.2s;
+  }
+  .faq-item[open] summary::after { transform: rotate(45deg); }
+  .faq-item .faq-answer {
+    padding: 0 20px 18px;
+    font-size: 0.9rem; color: var(--text-muted); line-height: 1.6;
+  }
+
   /* ======= RESPONSIVE ======= */
   @media (max-width: 700px) {
     .card { padding: 28px 20px; }
@@ -360,7 +409,18 @@
     .hero-title { letter-spacing: -1px; }
     .feature-grid { grid-template-columns: 1fr; }
     .modes-grid { grid-template-columns: repeat(2, 1fr); }
+    .guides-grid { grid-template-columns: 1fr; }
     .nav-links { display: none; }
+    #siteNav.open .nav-links {
+      display: flex; flex-direction: column; align-items: stretch;
+      position: absolute; top: 62px; left: 0; right: 0;
+      margin: 0; padding: 8px 16px 14px; gap: 2px;
+      background: rgba(7,13,26,0.98);
+      border-bottom: 1px solid var(--card-border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+    #siteNav.open .nav-links a { padding: 12px 14px; font-size: 1rem; }
     .nav-hamburger { display: flex; }
     main { padding: 20px 14px 60px; }
     .tip-strip { flex-direction: column; align-items: flex-start; gap: 8px; }
@@ -377,7 +437,7 @@
 <canvas id="starfield"></canvas>
 
 <!-- ======= NAV ======= -->
-<nav role="navigation" aria-label="Main navigation">
+<nav role="navigation" aria-label="Main navigation" id="siteNav">
   <div class="nav-inner">
     <a href="index.html" class="nav-logo" aria-label="TinyTaps home">
       <div class="logo-icon">👶</div>
@@ -595,6 +655,74 @@
     </div>
   </section>
 
+  <!-- PARENT GUIDES -->
+  <section class="card" aria-labelledby="guidesTitle">
+    <div class="section-label" aria-hidden="true">FOR CURIOUS PARENTS</div>
+    <h2 class="section-title" id="guidesTitle" style="margin-bottom:20px">Parent guides</h2>
+    <div class="guides-grid" role="list" aria-label="Parent guides">
+      <a href="baby-keyboard-smash.html" class="guide-card" role="listitem">
+        <span class="g-icon" aria-hidden="true">⌨️</span>
+        <div>
+          <div class="g-name">Baby keyboard smash: how it works</div>
+          <div class="g-desc">Why babies love pressing keys — and how to turn it into safe play.</div>
+        </div>
+      </a>
+      <a href="toddler-typing-game.html" class="guide-card" role="listitem">
+        <span class="g-icon" aria-hidden="true">🔤</span>
+        <div>
+          <div class="g-name">Toddler typing games</div>
+          <div class="g-desc">Playful keyboard exploration for little ones, with no rules to follow.</div>
+        </div>
+      </a>
+      <a href="lock-screen-for-toddler.html" class="guide-card" role="listitem">
+        <span class="g-icon" aria-hidden="true">🔒</span>
+        <div>
+          <div class="g-name">Lock the screen for your toddler</div>
+          <div class="g-desc">Hand over your phone or tablet safely — keep little fingers in play mode.</div>
+        </div>
+      </a>
+      <a href="toddler-games-offline.html" class="guide-card" role="listitem">
+        <span class="g-icon" aria-hidden="true">✈️</span>
+        <div>
+          <div class="g-name">Toddler games that work offline</div>
+          <div class="g-desc">Keep a toddler happy on flights and road trips with no internet.</div>
+        </div>
+      </a>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="card" aria-labelledby="faqTitle">
+    <div class="section-label" aria-hidden="true">QUESTIONS PARENTS ASK</div>
+    <h2 class="section-title" id="faqTitle" style="margin-bottom:20px">Frequently asked questions</h2>
+    <div class="faq-list">
+      <details class="faq-item">
+        <summary>What is a baby keyboard smash?</summary>
+        <div class="faq-answer">A baby keyboard smash is when a baby or toddler presses keys and taps the screen freely, and the screen answers with colours, shapes and gentle sounds. TinyTaps turns that happy smashing into safe, fullscreen play — no typing lessons and no rules.</div>
+      </details>
+      <details class="faq-item">
+        <summary>What age is TinyTaps for?</summary>
+        <div class="faq-answer">TinyTaps is designed for babies and toddlers roughly 6 to 36 months old. Older children enjoy the memory, shapes and xylophone modes too.</div>
+      </details>
+      <details class="faq-item">
+        <summary>Is TinyTaps free?</summary>
+        <div class="faq-answer">Yes. TinyTaps is completely free, with no ads, no accounts and nothing to buy. It is made by a parent and will stay free.</div>
+      </details>
+      <details class="faq-item">
+        <summary>Does TinyTaps work offline?</summary>
+        <div class="faq-answer">Yes. Add TinyTaps to your home screen once and it works offline — on flights, in the car or anywhere without internet.</div>
+      </details>
+      <details class="faq-item">
+        <summary>Is it safe? Any ads or tracking?</summary>
+        <div class="faq-answer">TinyTaps has no ads, no accounts and no tracking of your child. The only thing it counts is how many devices are playing right now, anonymously.</div>
+      </details>
+      <details class="faq-item">
+        <summary>How do I change settings or exit?</summary>
+        <div class="faq-answer">Hold the top-left corner of the screen for 2 seconds to open the parent panel, where you can change the mode, adjust sound and visuals, or exit fullscreen. Little fingers can't reach it by accident.</div>
+      </details>
+    </div>
+  </section>
+
 </main>
 
 <!-- ======= FOOTER ======= -->
@@ -698,15 +826,22 @@ document.getElementById('btnShare').onclick = async () => {
   }catch(e){}
 };
 
-/* ===== HAMBURGER (mobile nav fallback) ===== */
-document.getElementById('hamburger').onclick = () => {
-  const data = {
-    title: 'TinyTaps',
-    text: 'Check out TinyTaps — a free play world for babies!',
-    url: location.origin + '/'
+/* ===== HAMBURGER (mobile nav toggle) ===== */
+(function(){
+  const nav = document.getElementById('siteNav');
+  const btn = document.getElementById('hamburger');
+  btn.onclick = () => {
+    const open = nav.classList.toggle('open');
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
   };
-  if(navigator.share) navigator.share(data).catch(()=>{});
-};
+  // Close the menu after tapping a link
+  nav.querySelectorAll('.nav-links a').forEach(a => {
+    a.addEventListener('click', () => {
+      nav.classList.remove('open');
+      btn.setAttribute('aria-expanded', 'false');
+    });
+  });
+})();
 
 /* ===== PWA ===== */
 if('serviceWorker' in navigator){
