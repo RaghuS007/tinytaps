@@ -313,10 +313,12 @@ const EMOJIS=['⭐','🌈','🎈','🐣','🍎','🌸','🚗','⚽','🦋','🌟
 /* ================= themes =================
    A theme sets the particle palette and an optional background colour.
    "Midnight" (bg:null) keeps each mode's own background — the default,
-   so nothing changes unless a parent picks another theme. All backgrounds
-   are kept dark so the white text and bright particles stay readable. */
+   so nothing changes unless a parent picks another theme. Dark themes draw
+   white text; the light Daydream theme sets its own dark "ink" so the canvas
+   text stays readable. */
 const THEMES={
   midnight:{ name:'🌙 Midnight', bg:null,      palette:PALETTE.slice() },
+  daydream:{ name:'☀️ Daydream', bg:'#f3ecff', ink:[74,58,106], palette:['#ff5d8f','#ff8c42','#f4a300','#2bb3c0','#5a7dff','#9d4edd','#e5484d','#17a398'] },
   space:   { name:'🪐 Space',    bg:'#070619', palette:['#c77dff','#9fd3ff','#ff6b9d','#f9f871','#7bdff2','#b8f26b','#ffd166','#ff9770'] },
   ocean:   { name:'🫧 Ocean',    bg:'#06253f', palette:['#7bdff2','#4cc9f0','#b8f26b','#f9f871','#5ec3f9','#a0f0e0','#ffd166','#ff9770'] },
   candy:   { name:'🍭 Candy',    bg:'#3a0f2e', palette:['#ff6b9d','#ff9770','#ffd166','#c77dff','#ff70a6','#f9f871','#ffa3d1','#ffc2a0'] },
@@ -325,9 +327,11 @@ const THEMES={
 };
 let themeKey=load('tt_theme','midnight');
 if(!THEMES[themeKey]) themeKey='midnight';
+let INK=[255,255,255];
+function ink(a){ return 'rgba('+INK[0]+','+INK[1]+','+INK[2]+','+a+')'; }
 function applyTheme(k){
   if(!THEMES[k]) k='midnight';
-  themeKey=k; PALETTE=THEMES[k].palette; store('tt_theme',k);
+  themeKey=k; PALETTE=THEMES[k].palette; INK=THEMES[k].ink||[255,255,255]; store('tt_theme',k);
 }
 function themeBg(m){ return THEMES[themeKey].bg || m.bg; }
 applyTheme(themeKey);
@@ -440,7 +444,7 @@ function stepParticles(){
     ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(f.e,f.x,f.y); ctx.globalAlpha=1; }
 }
 function hintText(t){
-  ctx.fillStyle='rgba(255,255,255,.35)'; ctx.font=cfont(22,4,34);
+  ctx.fillStyle=ink(.35); ctx.font=cfont(22,4,34);
   ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(t, W/2, H/2);
 }
 
@@ -465,7 +469,7 @@ function drawCheer(){
   if(!cheer) return;
   cheer.t+=0.02; if(cheer.t>1){ cheer=null; return; }
   const a=Math.sin(cheer.t*Math.PI);
-  ctx.globalAlpha=a; ctx.fillStyle='#fff';
+  ctx.globalAlpha=a; ctx.fillStyle=ink(1);
   ctx.font=cfont(40,9,90,true); ctx.textAlign='center'; ctx.textBaseline='middle';
   ctx.fillText(childName?('Yay '+childName+'! 🎉'):'Yay! 🎉', W/2, H*0.25);
   ctx.globalAlpha=1;
@@ -580,10 +584,10 @@ MODES.animals={
     ctx.font=Math.min(W,H)*0.42+'px serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
     ctx.fillText(animal.e,0,0); ctx.restore();
     const base=H-Math.min(H*0.12,90);
-    ctx.fillStyle='#fff'; ctx.font=cfont(30,6,54,true); ctx.textAlign='center';
+    ctx.fillStyle=ink(1); ctx.font=cfont(30,6,54,true); ctx.textAlign='center';
     ctx.textBaseline='middle';
     ctx.fillText(animal.name, W/2, base-(cfont_px(30,6,54)+cfont_px(18,3.4,30))*0.65);
-    ctx.fillStyle='rgba(255,255,255,.7)'; ctx.font=cfont(18,3.4,30);
+    ctx.fillStyle=ink(.7); ctx.font=cfont(18,3.4,30);
     ctx.fillText(animal.sound, W/2, base);
   }
 };
@@ -645,15 +649,15 @@ MODES.peekaboo={
       ctx.globalAlpha=1-peek.t; ctx.font=size*1.5+'px serif';
       ctx.fillText('☁️', W/2, H/2 - peek.t*H*0.45); ctx.globalAlpha=1;
       const base=H-Math.min(H*0.12,90);
-      ctx.fillStyle='rgba(255,255,255,.75)'; ctx.font=cfont(20,4,34,true);
+      ctx.fillStyle=ink(.75); ctx.font=cfont(20,4,34,true);
       ctx.fillText('Peekaboo!', W/2, base-cfont_px(28,6,52)*1.15);
-      ctx.fillStyle='#fff'; ctx.font=cfont(28,6,52,true);
+      ctx.fillStyle=ink(1); ctx.font=cfont(28,6,52,true);
       ctx.fillText("It's "+withArticle(peek.name)+"!", W/2, base);
     } else {
       ctx.font=size+'px serif'; ctx.fillText(peek.e, W/2, H/2);
       const y=H/2 - (1-peek.t)*H*0.35;
       ctx.font=size*1.5+'px serif'; ctx.fillText('☁️', W/2, Math.min(y,H/2));
-      ctx.fillStyle='rgba(255,255,255,.5)'; ctx.font=cfont(20,4,32);
+      ctx.fillStyle=ink(.5); ctx.font=cfont(20,4,32);
       ctx.fillText("Who's hiding? Tap the cloud!", W/2, H-Math.min(H*0.12,90));
     }
   }
