@@ -61,7 +61,7 @@
   /* Parent Panel (Settings) */
   #panel {
     position:fixed; inset:0; z-index:60; display:none; flex-direction:column;
-    align-items:center; justify-content:center; gap:20px;
+    align-items:center; justify-content:safe center; gap:20px;
     background:rgba(8,17,31,0.95); color:#fff; overflow:auto; padding:24px;
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
@@ -79,7 +79,7 @@
   #panel button:hover { background: #1b2d4b; border-color: rgba(159,211,255,0.2); }
   #panel button:active { transform: scale(0.97); }
   
-  #panel button.mode.active {
+  #panel button.mode.active, #panel button.theme.active {
     background: linear-gradient(135deg, #1e3a5f, #0f2542);
     border-color: rgba(159,211,255,0.45);
     box-shadow: 0 4px 15px rgba(30,58,95,0.4);
@@ -240,7 +240,10 @@
   
   <div style="font-size:14px; font-weight:700; color:#7a90b8; text-transform:uppercase; margin-top:10px;">Select Play Mode</div>
   <div class="row" id="modeRow"></div>
-  
+
+  <div style="font-size:14px; font-weight:700; color:#7a90b8; text-transform:uppercase; margin-top:10px;">Theme</div>
+  <div class="row" id="themeRow"></div>
+
   <div style="font-size:14px; font-weight:700; color:#7a90b8; text-transform:uppercase; margin-top:10px;">Child Profile</div>
   <div class="row" style="align-items: center; gap: 15px;">
     <div class="namebox" style="margin-top:0;">
@@ -304,8 +307,30 @@ const pick=a=>a[Math.floor(Math.random()*a.length)];
 function store(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
 function load(k,d){ try{ return localStorage.getItem(k) ?? d; }catch(e){ return d; } }
 
-const PALETTE=['#ff6b9d','#ffd166','#7bdff2','#b8f26b','#c77dff','#ff9770','#4cc9f0','#f9f871'];
+let PALETTE=['#ff6b9d','#ffd166','#7bdff2','#b8f26b','#c77dff','#ff9770','#4cc9f0','#f9f871'];
 const EMOJIS=['⭐','🌈','🎈','🐣','🍎','🌸','🚗','⚽','🦋','🌟','🐠','🍓'];
+
+/* ================= themes =================
+   A theme sets the particle palette and an optional background colour.
+   "Midnight" (bg:null) keeps each mode's own background — the default,
+   so nothing changes unless a parent picks another theme. All backgrounds
+   are kept dark so the white text and bright particles stay readable. */
+const THEMES={
+  midnight:{ name:'🌙 Midnight', bg:null,      palette:PALETTE.slice() },
+  space:   { name:'🪐 Space',    bg:'#070619', palette:['#c77dff','#9fd3ff','#ff6b9d','#f9f871','#7bdff2','#b8f26b','#ffd166','#ff9770'] },
+  ocean:   { name:'🫧 Ocean',    bg:'#06253f', palette:['#7bdff2','#4cc9f0','#b8f26b','#f9f871','#5ec3f9','#a0f0e0','#ffd166','#ff9770'] },
+  candy:   { name:'🍭 Candy',    bg:'#3a0f2e', palette:['#ff6b9d','#ff9770','#ffd166','#c77dff','#ff70a6','#f9f871','#ffa3d1','#ffc2a0'] },
+  forest:  { name:'🌿 Forest',   bg:'#0d2818', palette:['#b8f26b','#6ee7b7','#f9f871','#ffd166','#7bdff2','#34d399','#a3e635','#ff9770'] },
+  sunrise: { name:'🌅 Sunrise',  bg:'#2a1030', palette:['#ffd166','#ff9770','#ff6b9d','#c77dff','#f9f871','#ffa07a','#ff8fab','#ffc38b'] }
+};
+let themeKey=load('tt_theme','midnight');
+if(!THEMES[themeKey]) themeKey='midnight';
+function applyTheme(k){
+  if(!THEMES[k]) k='midnight';
+  themeKey=k; PALETTE=THEMES[k].palette; store('tt_theme',k);
+}
+function themeBg(m){ return THEMES[themeKey].bg || m.bg; }
+applyTheme(themeKey);
 
 /* Shared animal catalog: [emoji, name, sound]. Used by Animals, Peekaboo and Smash.
    Only emoji from Emoji 11 (2018) or older, so they render on older phones/tablets. */
@@ -853,8 +878,8 @@ function hexToRgba(hex,a){ const n=parseInt(hex.slice(1),16);
   return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`; }
 function loop(){
   const m=MODES[mode];
-  if(m.fade!==undefined){ ctx.fillStyle=hexToRgba(m.bg,m.fade); ctx.fillRect(0,0,W,H); }
-  else { ctx.fillStyle=m.bg; ctx.fillRect(0,0,W,H); }
+  if(m.fade!==undefined){ ctx.fillStyle=hexToRgba(themeBg(m),m.fade); ctx.fillRect(0,0,W,H); }
+  else { ctx.fillStyle=themeBg(m); ctx.fillRect(0,0,W,H); }
   m.draw && m.draw();
   stepParticles();
   drawCheer();
@@ -1050,11 +1075,22 @@ for(const key of Object.keys(MODES)){
   b.onclick=()=>{ setMode(key); closePanel(); };
   modeRow.appendChild(b);
 }
+
+const themeRow=document.getElementById('themeRow');
+for(const key of Object.keys(THEMES)){
+  const b=document.createElement('button');
+  b.className='theme'+(key===themeKey?' active':''); b.textContent=THEMES[key].name; b.dataset.theme=key;
+  b.onclick=()=>{
+    applyTheme(key);
+    document.querySelectorAll('#themeRow button').forEach(x=>x.classList.toggle('active', x.dataset.theme===key));
+  };
+  themeRow.appendChild(b);
+}
 function setMode(k){
   mode=k; particles=[]; floaters=[]; painting={}; lastBand={}; animal=null; cheer=null;
   Object.values(MODES).forEach(m=>m.exit && m.exit());
   const m=MODES[k]; m.enter && m.enter();
-  ctx.fillStyle=m.bg; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle=themeBg(m); ctx.fillRect(0,0,W,H);
   document.querySelectorAll('#panel .mode').forEach(b=>b.classList.toggle('active', b.dataset.mode===k));
 }
 function openPanel(){ holdring.style.display='none'; panel.style.display='flex'; }
