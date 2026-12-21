@@ -1,7 +1,7 @@
 // @ts-check
 const { test, expect } = require('@playwright/test');
 
-const GUIDES = ['/baby-keyboard-smash.html', '/toddler-typing-game.html', '/toddler-games-offline.html', '/lock-screen-for-toddler.html'];
+const GUIDES = ['/baby-keyboard-smash.html', '/toddler-typing-game.html', '/toddler-games-offline.html', '/lock-screen-for-toddler.html', '/keyboard-play-with-your-toddler.html', '/screen-time-for-toddlers.html'];
 const MODES = ['smash', 'bubbles', 'paint', 'animals', 'music', 'peekaboo', 'colors', 'memory', 'shapes', 'xylophone'];
 
 /**
