@@ -905,6 +905,7 @@ let typed=''; // typing "parent" opens the parent menu (keyboard alternative to 
 addEventListener('keydown', e=>{
   if(!inPlay()) return;
   if(['F5','F11','F12'].includes(e.key)===false) e.preventDefault();
+  if(e.repeat) return; // a held key (baby leaning on the keyboard) plays once until released
   if(e.key.length===1){ typed=(typed+e.key.toLowerCase()).slice(-6); if(typed==='parent'){ typed=''; openPanel(); return; } }
   audio(); const m=MODES[mode]; m.key && m.key(e); registerTap();
 });

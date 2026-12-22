@@ -445,6 +445,17 @@ test.describe('play app', () => {
     await ctx.close();
   });
 
+  test('a held-down key plays and counts once until released', async ({ page }) => {
+    await startPlay(page);
+    const n = await page.evaluate(() => {
+      const before = sessionSmashes;
+      dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }));
+      for (let i = 0; i < 20; i++) dispatchEvent(new KeyboardEvent('keydown', { key: 'a', repeat: true, bubbles: true }));
+      return sessionSmashes - before;
+    });
+    expect(n).toBe(1);
+  });
+
   test('sound effects play through a gentle master volume', async ({ page }) => {
     await startPlay(page);
     await page.keyboard.press('a');
