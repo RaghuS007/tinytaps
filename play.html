@@ -409,14 +409,18 @@ let childAge = load('tt_age', 'toddler');
 let screenTimeLimit = parseInt(load('tt_limit', '0'));
 let isSleeping = false;
 const PENTA=[261.63,293.66,329.63,392,440,523.25,587.33,659.25,784,880];
-function audio(){ if(!AC){ AC=new (window.AudioContext||window.webkitAudioContext)(); } if(AC.state==='suspended') AC.resume(); return AC; }
+const MASTER_VOL=0.5; // overall sound-effect level: gentle for little ears
+let OUT=null;         // master gain; every sound effect connects here
+function audio(){ if(!AC){ AC=new (window.AudioContext||window.webkitAudioContext)();
+  OUT=AC.createGain(); OUT.gain.value=MASTER_VOL; OUT.connect(AC.destination); }
+  if(AC.state==='suspended') AC.resume(); return AC; }
 function note(freq, dur=0.5, vol=0.25){
   if(!soundOn) return; const ac=audio(), t=ac.currentTime;
   const o=ac.createOscillator(), o2=ac.createOscillator(), g=ac.createGain();
   o.type='triangle'; o2.type='sine'; o.frequency.value=freq; o2.frequency.value=freq*2.001;
   g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(vol,t+0.02);
   g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
-  o.connect(g); o2.connect(g); g.connect(ac.destination);
+  o.connect(g); o2.connect(g); g.connect(OUT);
   o.start(t); o2.start(t); o.stop(t+dur+0.05); o2.stop(t+dur+0.05);
 }
 function pop(){
@@ -425,7 +429,7 @@ function pop(){
   o.type='sine'; o.frequency.setValueAtTime(rand(500,800),t);
   o.frequency.exponentialRampToValueAtTime(120,t+0.12);
   g.gain.setValueAtTime(0.3,t); g.gain.exponentialRampToValueAtTime(0.0001,t+0.14);
-  o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t+0.16);
+  o.connect(g); g.connect(OUT); o.start(t); o.stop(t+0.16);
 }
 function fanfare(){
   [0,120,240,360].forEach((d,i)=>setTimeout(()=>note(PENTA[4+i]||880,0.5,0.28),d));
@@ -433,7 +437,7 @@ function fanfare(){
 function speak(text){
   if(!voiceOn || !('speechSynthesis' in window)) return;
   speechSynthesis.cancel();
-  const u=new SpeechSynthesisUtterance(text); u.rate=0.85; u.pitch=1.15; u.volume=1;
+  const u=new SpeechSynthesisUtterance(text); u.rate=0.85; u.pitch=1.15; u.volume=0.7;
   speechSynthesis.speak(u);
 }
 

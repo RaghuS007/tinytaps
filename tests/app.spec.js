@@ -445,6 +445,13 @@ test.describe('play app', () => {
     await ctx.close();
   });
 
+  test('sound effects play through a gentle master volume', async ({ page }) => {
+    await startPlay(page);
+    await page.keyboard.press('a');
+    const vol = await page.evaluate(() => OUT && OUT.gain.value);
+    expect(vol).toBeCloseTo(0.5);
+  });
+
   test('auto theme follows day and night', async ({ page }) => {
     await page.goto('/play.html');
     const bgAt = (h) => page.evaluate((h) => {
