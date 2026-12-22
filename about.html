@@ -42,7 +42,8 @@
   .nav-links a:hover,.nav-links a.active { background:rgba(159,211,255,0.08);color:var(--text); }
   .nav-cta { flex-shrink:0;display:inline-flex;align-items:center;gap:8px;padding:10px 22px;border-radius:999px;background:linear-gradient(90deg,var(--gold),var(--gold2));color:#0a0e1a;font-weight:700;font-size:0.92rem;text-decoration:none;box-shadow:0 4px 20px rgba(240,180,41,0.3);transition:transform 0.15s,box-shadow 0.15s;white-space:nowrap; }
   .nav-cta:hover { transform:translateY(-1px);box-shadow:0 6px 28px rgba(240,180,41,0.45); }
-  @media(max-width:700px){.nav-links{display:none;}}
+  .nav-hamburger{display:none;background:none;border:none;cursor:pointer;padding:8px;color:var(--text-muted);margin-left:auto;font-size:1.1rem;}
+  @media(max-width:700px){.nav-links{display:none;}#siteNav.open .nav-links{display:flex;flex-direction:column;align-items:stretch;position:absolute;top:62px;left:0;right:0;margin:0;padding:8px 16px 14px;gap:2px;background:rgba(7,13,26,0.98);border-bottom:1px solid var(--card-border);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);}#siteNav.open .nav-links a{padding:12px 14px;font-size:1rem;}.nav-hamburger{display:flex;}}
 
   /* MAIN */
   main { position:relative;z-index:1;max-width:900px;margin:0 auto;padding:32px 20px 80px;display:flex;flex-direction:column;gap:16px; }
@@ -101,7 +102,7 @@
 <body>
 <canvas id="starfield"></canvas>
 
-<nav role="navigation" aria-label="Main navigation">
+<nav role="navigation" aria-label="Main navigation" id="siteNav">
   <div class="nav-inner">
     <a href="index.html" class="nav-logo">
       <div class="logo-icon">👶</div>
@@ -114,6 +115,7 @@
       <li><a href="about.html" class="active" aria-current="page">ℹ️ About</a></li>
     </ul>
     <a href="play.html" class="nav-cta">▶ Start Playing</a>
+    <button class="nav-hamburger" id="hamburger" aria-label="Open menu" aria-expanded="false">☰</button>
   </div>
 </nav>
 
@@ -263,5 +265,6 @@
   loop();
 })();
 </script>
+<script>(function(){var n=document.getElementById("siteNav"),b=document.getElementById("hamburger");if(!n||!b)return;b.onclick=function(){var o=n.classList.toggle("open");b.setAttribute("aria-expanded",o?"true":"false");};n.querySelectorAll(".nav-links a").forEach(function(a){a.addEventListener("click",function(){n.classList.remove("open");b.setAttribute("aria-expanded","false");});});})();</script>
 </body>
 </html>

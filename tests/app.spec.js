@@ -117,6 +117,20 @@ test.describe('site pages', () => {
     for (const g of GUIDES) expect(hrefs, g).toContain(g);
   });
 
+  test('every content page has a working mobile menu', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    for (const p of ['/', '/games.html', '/tips.html', '/about.html', ...GUIDES]) {
+      await page.goto(p);
+      const burger = page.locator('#hamburger');
+      await expect(burger, p).toBeVisible();
+      const firstLink = page.locator('#siteNav .nav-links a').first();
+      await expect(firstLink, p).toBeHidden();         // links hidden until opened
+      await burger.click();
+      await expect(page.locator('#siteNav'), p).toHaveClass(/open/);
+      await expect(firstLink, p).toBeVisible();          // links revealed
+    }
+  });
+
   test('clean URLs serve the same pages', async ({ request }) => {
     for (const p of ['/play', '/games', '/tips', '/about']) {
       const res = await request.get(p, { maxRedirects: 0 });
