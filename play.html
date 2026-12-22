@@ -273,6 +273,7 @@
     <button class="util" id="btnFull">⛶ Fullscreen</button>
     <button class="util" id="btnSound">🔊 Sound: on</button>
     <button class="util" id="btnVoice">🗣️ Voice: on</button>
+    <button class="util" id="btnMotion">✨ Motion: full</button>
     <button class="util" id="btnShare">💌 Share TinyTaps</button>
   </div>
 
@@ -290,10 +291,12 @@
     <button class="util" id="btnEndSession" style="background:#4a1525; color:#ff8c9d; border-color:rgba(255,140,157,0.15); font-size:15px; padding:10px 15px;">📊 End Session &amp; Stats</button>
   </div>
 
+  <p id="lockTip" style="font-size:13px; color:#7a90b8; max-width:520px; text-align:center; margin:0;">Fullscreen isn't a full lock. To stop little hands leaving the app, turn on <b>Guided Access</b> (iPhone/iPad) or <b>screen pinning</b> (Android). <a href="lock-screen-for-toddler.html" target="_blank" rel="noopener" style="color:#9fd3ff;">How?</a></p>
+
   <button class="close" id="btnClose">▶ Back to playing</button>
 </div>
 
-<div id="hint">Hold the top-left corner (2s) for the parent menu</div>
+<div id="hint">Hold the top-left corner (2s) or type “parent” for the parent menu</div>
 
 <script>
 "use strict";
@@ -327,6 +330,7 @@ const EMOJIS=['⭐','🌈','🎈','🐣','🍎','🌸','🚗','⚽','🦋','🌟
    text stays readable. */
 const THEMES={
   midnight:{ name:'🌙 Midnight', bg:null,      palette:PALETTE.slice() },
+  auto:    { name:'🌗 Auto',     swatch:'linear-gradient(90deg,#f3ecff 50%,#08111f 50%)' }, // Daydream by day, Midnight by night
   daydream:{ name:'☀️ Daydream', bg:'#f3ecff', ink:[74,58,106], palette:['#ff5d8f','#ff8c42','#f4a300','#2bb3c0','#5a7dff','#9d4edd','#e5484d','#17a398'] },
   space:   { name:'🪐 Space',    bg:'#070619', palette:['#c77dff','#9fd3ff','#ff6b9d','#f9f871','#7bdff2','#b8f26b','#ffd166','#ff9770'] },
   ocean:   { name:'🫧 Ocean',    bg:'#06253f', palette:['#7bdff2','#4cc9f0','#b8f26b','#f9f871','#5ec3f9','#a0f0e0','#ffd166','#ff9770'] },
@@ -336,19 +340,26 @@ const THEMES={
 };
 let themeKey=load('tt_theme','midnight');
 if(!THEMES[themeKey]) themeKey='midnight';
-let INK=[255,255,255];
+let INK=[255,255,255], THEME=THEMES.midnight; // THEME = the theme actually drawn
 function ink(a){ return 'rgba('+INK[0]+','+INK[1]+','+INK[2]+','+a+')'; }
+function resolveTheme(k){
+  if(k!=='auto') return k;
+  const h=new Date().getHours(); return (h>=7 && h<19) ? 'daydream' : 'midnight';
+}
 function applyTheme(k){
   if(!THEMES[k]) k='midnight';
-  themeKey=k; PALETTE=THEMES[k].palette; INK=THEMES[k].ink||[255,255,255]; store('tt_theme',k);
+  themeKey=k; store('tt_theme',k);
+  const t=THEMES[resolveTheme(k)];
+  THEME=t; PALETTE=t.palette; INK=t.ink||[255,255,255];
   // Match the browser tab colour and the start screen to the theme.
   const mc=document.querySelector('meta[name="theme-color"]');
-  if(mc) mc.setAttribute('content', THEMES[k].bg || '#08111f');
+  if(mc) mc.setAttribute('content', t.bg || '#08111f');
   const st=document.getElementById('start');
-  if(st){ st.style.background=THEMES[k].bg||''; st.classList.toggle('light', !!THEMES[k].ink); }
+  if(st){ st.style.background=t.bg||''; st.classList.toggle('light', !!t.ink); }
 }
-function themeBg(m){ return THEMES[themeKey].bg || m.bg; }
+function themeBg(m){ return THEME.bg || m.bg; }
 applyTheme(themeKey);
+setInterval(()=>{ if(themeKey==='auto') applyTheme('auto'); }, 60000); // follow day/night changes
 
 /* Shared animal catalog: [emoji, name, sound]. Used by Animals, Peekaboo and Smash.
    Only emoji from Emoji 11 (2018) or older, so they render on older phones/tablets. */
@@ -392,6 +403,8 @@ let childName = load('tt_name','');
 let AC=null;
 let soundOn = load('tt_sound', 'on') === 'on';
 let voiceOn = load('tt_voice', 'on') === 'on';
+// Calm motion: fewer, slower particles. Defaults to the device's reduce-motion setting.
+let calm = load('tt_motion', matchMedia('(prefers-reduced-motion: reduce)').matches ? 'calm' : 'full') === 'calm';
 let childAge = load('tt_age', 'toddler');
 let screenTimeLimit = parseInt(load('tt_limit', '0'));
 let isSleeping = false;
@@ -427,8 +440,9 @@ function speak(text){
 /* ================= particles ================= */
 let particles=[], floaters=[];
 function burst(x,y,color,n=18){
+  if(calm) n=Math.ceil(n/3);
   for(let i=0;i<n;i++){
-    const a=rand(0,Math.PI*2), s=rand(2,9);
+    const a=rand(0,Math.PI*2), s=rand(2,9)*(calm?0.5:1);
     particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-2,life:1,decay:rand(.012,.03),
       size:rand(6,20),color:color||pick(PALETTE),shape:pick(['circle','star','square','heart'])});
   }
@@ -474,8 +488,8 @@ function registerTap(){
 let cheer=null;
 function celebrate(){
   cheer={t:0};
-  for(let i=0;i<5;i++) setTimeout(()=>burst(rand(W*0.2,W*0.8),rand(H*0.2,H*0.7),null,26), i*130);
-  for(let i=0;i<8;i++) floatEmoji(rand(0,W),H+30,pick(['🎉','🎊','⭐','🌟']));
+  for(let i=0;i<(calm?1:5);i++) setTimeout(()=>burst(rand(W*0.2,W*0.8),rand(H*0.2,H*0.7),null,26), i*130);
+  for(let i=0;i<(calm?2:8);i++) floatEmoji(rand(0,W),H+30,pick(['🎉','🎊','⭐','🌟']));
   fanfare();
   speak(childName ? 'Yay '+childName+'!' : 'Yay! Great job!');
 }
@@ -883,9 +897,11 @@ canvas.addEventListener('pointermove', e=>{
 });
 addEventListener('pointerup', e=>{ const m=MODES[mode]; m.up && m.up(e.pointerId); });
 addEventListener('pointercancel', e=>{ const m=MODES[mode]; m.up && m.up(e.pointerId); });
+let typed=''; // typing "parent" opens the parent menu (keyboard alternative to the corner hold)
 addEventListener('keydown', e=>{
   if(!inPlay()) return;
   if(['F5','F11','F12'].includes(e.key)===false) e.preventDefault();
+  if(e.key.length===1){ typed=(typed+e.key.toLowerCase()).slice(-6); if(typed==='parent'){ typed=''; openPanel(); return; } }
   audio(); const m=MODES[mode]; m.key && m.key(e); registerTap();
 });
 addEventListener('contextmenu', e=>e.preventDefault());
@@ -1103,7 +1119,7 @@ for(const key of Object.keys(THEMES)){
   const b=document.createElement('button');
   b.className='theme'+(key===themeKey?' active':''); b.dataset.theme=key;
   const sw=document.createElement('span');
-  sw.className='swatch'; sw.style.background=THEMES[key].bg||THEMES[key].palette[0];
+  sw.className='swatch'; sw.style.background=THEMES[key].swatch||THEMES[key].bg||THEMES[key].palette[0];
   b.append(sw, THEMES[key].name);
   b.onclick=()=>{
     applyTheme(key);
@@ -1149,6 +1165,11 @@ document.getElementById('btnVoice').onclick=e=>{
   e.target.textContent=voiceOn?'🗣️ Voice: on':'🤐 Voice: off';
   store('tt_voice', voiceOn ? 'on' : 'off');
 };
+document.getElementById('btnMotion').onclick=e=>{
+  calm=!calm;
+  e.target.textContent=calm?'🐢 Motion: calm':'✨ Motion: full';
+  store('tt_motion', calm ? 'calm' : 'full');
+};
 document.getElementById('btnShare').onclick=async()=>{
   const data={title:'TinyTaps', text:'A free, safe play world for babies and toddlers — no ads, no tracking. My little one loves it!', url:location.origin+'/'};
   try{ if(navigator.share) await navigator.share(data);
@@ -1189,6 +1210,7 @@ document.getElementById('btnEndSession').onclick = () => {
 // Apply loaded states to UI buttons
 document.getElementById('btnSound').textContent = soundOn ? '🔊 Sound: on' : '🔇 Sound: off';
 document.getElementById('btnVoice').textContent = voiceOn ? '🗣️ Voice: on' : '🤐 Voice: off';
+document.getElementById('btnMotion').textContent = calm ? '🐢 Motion: calm' : '✨ Motion: full';
 
 // play.html?mode=memory opens straight into that mode (used by the games page)
 const startMode=new URLSearchParams(location.search).get('mode');

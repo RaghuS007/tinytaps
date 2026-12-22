@@ -416,6 +416,44 @@ test.describe('play app', () => {
     await expect(page.locator('#btnSound')).toHaveText(/Sound: off/);
     await expect(page.locator('#btnVoice')).toHaveText(/Voice: off/);
   });
+
+  test('typing "parent" opens the parent menu', async ({ page }) => {
+    await startPlay(page);
+    await expect(page.locator('#panel')).toBeHidden();
+    await page.keyboard.type('parent');
+    await expect(page.locator('#panel')).toBeVisible();
+    await expect(page.locator('#lockTip')).toContainText('Guided Access');
+  });
+
+  test('calm motion makes fewer particles and persists', async ({ page }) => {
+    await startPlay(page);
+    const full = await page.evaluate(() => { particles = []; burst(100, 100, null, 18); return particles.length; });
+    await openParentMenu(page);
+    await page.locator('#btnMotion').click();
+    await expect(page.locator('#btnMotion')).toHaveText(/Motion: calm/);
+    const calmN = await page.evaluate(() => { particles = []; burst(100, 100, null, 18); return particles.length; });
+    expect(calmN).toBeLessThan(full);
+    await page.reload();
+    await expect(page.locator('#btnMotion')).toHaveText(/Motion: calm/);
+  });
+
+  test('device reduce-motion setting defaults to calm', async ({ browser }) => {
+    const ctx = await browser.newContext({ reducedMotion: 'reduce' });
+    const page = await ctx.newPage();
+    await page.goto('/play.html');
+    expect(await page.evaluate(() => calm)).toBe(true);
+    await ctx.close();
+  });
+
+  test('auto theme follows day and night', async ({ page }) => {
+    await page.goto('/play.html');
+    const bgAt = (h) => page.evaluate((h) => {
+      Date.prototype.getHours = () => h; applyTheme('auto'); return THEME.bg;
+    }, h);
+    expect(await bgAt(12)).toBe('#f3ecff');   // daytime -> Daydream
+    expect(await bgAt(22)).toBe(null);        // night -> Midnight (mode backgrounds)
+    expect(await page.evaluate(() => localStorage.getItem('tt_theme'))).toBe('auto');
+  });
 });
 
 test.describe('PWA', () => {
