@@ -111,6 +111,21 @@ test.describe('site pages', () => {
       expect(map, p).toContain('<loc>https://playtinytaps.com' + p + '</loc>');
   });
 
+  test('home FAQ structured data matches the visible FAQ', async ({ page }) => {
+    await page.goto('/');
+    const faq = await page.evaluate(() => {
+      const ld = [...document.querySelectorAll('script[type="application/ld+json"]')]
+        .map(s => JSON.parse(s.textContent)).find(d => d['@type'] === 'FAQPage');
+      return {
+        ld: ld.mainEntity.map(q => [q.name, q.acceptedAnswer.text]),
+        shown: [...document.querySelectorAll('.faq-item')].map(d =>
+          [d.querySelector('summary').textContent.trim(), d.querySelector('.faq-answer').textContent.trim()]),
+      };
+    });
+    expect(faq.ld.map(q => q[0])).toEqual(faq.shown.map(q => q[0]));
+    for (let i = 0; i < faq.ld.length; i++) expect(faq.shown[i][1], faq.ld[i][0]).toBe(faq.ld[i][1]);
+  });
+
   test('every guide is linked from the Tips page', async ({ page }) => {
     await page.goto('/tips.html');
     const hrefs = await page.$$eval('a.guide-card', as => as.map(a => '/' + a.getAttribute('href')));
