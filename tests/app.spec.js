@@ -478,6 +478,20 @@ test.describe('play app', () => {
     expect(vol).toBeCloseTo(0.5);
   });
 
+  test('theme worlds: Space, Ocean and Candy give bursts their own look and motion', async ({ page }) => {
+    await page.goto('/play.html');
+    const look = (k) => page.evaluate((k) => {
+      applyTheme(k); particles = []; burst(200, 200, null, 18);
+      return { shapes: [...new Set(particles.map(p => p.shape))], g: particles[0].g };
+    }, k);
+    expect(await look('space')).toEqual({ shapes: ['star'], g: 0.015 });
+    expect(await look('ocean')).toEqual({ shapes: ['bubble'], g: -0.05 });   // floats up
+    expect(await look('candy')).toEqual({ shapes: ['confetti'], g: 0.07 });
+    const plain = await look('midnight');                                    // other themes unchanged
+    expect(plain.g).toBe(0.18);
+    expect(plain.shapes.every(s => ['circle', 'star', 'square', 'heart'].includes(s))).toBe(true);
+  });
+
   test('auto theme follows day and night', async ({ page }) => {
     await page.goto('/play.html');
     const bgAt = (h) => page.evaluate((h) => {

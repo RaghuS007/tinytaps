@@ -332,9 +332,9 @@ const THEMES={
   midnight:{ name:'🌙 Midnight', bg:null,      palette:PALETTE.slice() },
   auto:    { name:'🌗 Auto',     swatch:'linear-gradient(90deg,#f3ecff 50%,#08111f 50%)' }, // Daydream by day, Midnight by night
   daydream:{ name:'☀️ Daydream', bg:'#f3ecff', ink:[74,58,106], palette:['#ff5d8f','#ff8c42','#f4a300','#2bb3c0','#5a7dff','#9d4edd','#e5484d','#17a398'] },
-  space:   { name:'🪐 Space',    bg:'#070619', palette:['#c77dff','#9fd3ff','#ff6b9d','#f9f871','#7bdff2','#b8f26b','#ffd166','#ff9770'] },
-  ocean:   { name:'🫧 Ocean',    bg:'#06253f', palette:['#7bdff2','#4cc9f0','#b8f26b','#f9f871','#5ec3f9','#a0f0e0','#ffd166','#ff9770'] },
-  candy:   { name:'🍭 Candy',    bg:'#3a0f2e', palette:['#ff6b9d','#ff9770','#ffd166','#c77dff','#ff70a6','#f9f871','#ffa3d1','#ffc2a0'] },
+  space:   { name:'🪐 Space',    bg:'#070619', fx:'stars', palette:['#c77dff','#9fd3ff','#ff6b9d','#f9f871','#7bdff2','#b8f26b','#ffd166','#ff9770'] },
+  ocean:   { name:'🫧 Ocean',    bg:'#06253f', fx:'bubbles', palette:['#7bdff2','#4cc9f0','#b8f26b','#f9f871','#5ec3f9','#a0f0e0','#ffd166','#ff9770'] },
+  candy:   { name:'🍭 Candy',    bg:'#3a0f2e', fx:'confetti', palette:['#ff6b9d','#ff9770','#ffd166','#c77dff','#ff70a6','#f9f871','#ffa3d1','#ffc2a0'] },
   forest:  { name:'🌿 Forest',   bg:'#0d2818', palette:['#b8f26b','#6ee7b7','#f9f871','#ffd166','#7bdff2','#34d399','#a3e635','#ff9770'] },
   sunrise: { name:'🌅 Sunrise',  bg:'#2a1030', palette:['#ffd166','#ff9770','#ff6b9d','#c77dff','#f9f871','#ffa07a','#ff8fab','#ffc38b'] }
 };
@@ -443,19 +443,33 @@ function speak(text){
 
 /* ================= particles ================= */
 let particles=[], floaters=[];
+/* Theme worlds: a theme with fx gives bursts their own look and motion.
+   g = gravity per frame (negative floats up), d = drag, speed = launch speed. */
+const FX={
+  stars:   { shapes:['star'],     g:0.015, d:0.97, speed:0.6, twinkle:true }, // Space: drifting, twinkling stars
+  bubbles: { shapes:['bubble'],   g:-0.05, d:0.96, speed:0.5 },               // Ocean: bubbles that float up
+  confetti:{ shapes:['confetti'], g:0.07,  d:0.97, speed:1 }                  // Candy: fluttering confetti
+};
 function burst(x,y,color,n=18){
   if(calm) n=Math.ceil(n/3);
+  const fx=FX[THEME.fx];
   for(let i=0;i<n;i++){
-    const a=rand(0,Math.PI*2), s=rand(2,9)*(calm?0.5:1);
+    const a=rand(0,Math.PI*2), s=rand(2,9)*(calm?0.5:1)*(fx?fx.speed:1);
     particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-2,life:1,decay:rand(.012,.03),
-      size:rand(6,20),color:color||pick(PALETTE),shape:pick(['circle','star','square','heart'])});
+      size:rand(6,20),color:color||pick(PALETTE),shape:pick(fx?fx.shapes:['circle','star','square','heart']),
+      g:fx?fx.g:0.18, d:fx?fx.d:1, tw:!!(fx&&fx.twinkle)&&!calm});
   }
 }
 function floatEmoji(x,y,e){ floaters.push({x,y,e,vy:rand(-2.5,-1.2),life:1,size:rand(38,64),wob:rand(0,6)}); }
 function drawShape(p){
-  ctx.globalAlpha=Math.max(p.life,0); ctx.fillStyle=p.color;
+  ctx.globalAlpha=Math.max(p.life,0)*(p.tw?0.55+0.45*Math.sin(p.life*40):1); ctx.fillStyle=p.color;
   ctx.save(); ctx.translate(p.x,p.y);
   if(p.shape==='circle'){ ctx.beginPath(); ctx.arc(0,0,p.size/2,0,7); ctx.fill(); }
+  else if(p.shape==='bubble'){ const r=p.size/2+4;
+    ctx.strokeStyle=p.color; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(0,0,r,0,7); ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,0.6)'; ctx.beginPath(); ctx.arc(-r*0.35,-r*0.35,r*0.2,0,7); ctx.fill(); }
+  else if(p.shape==='confetti'){ ctx.rotate(p.life*8+p.size); ctx.scale(1,Math.cos(p.life*20));
+    ctx.fillRect(-p.size/2,-p.size/5,p.size,p.size*0.4); }
   else if(p.shape==='square'){ ctx.rotate(p.life*4); ctx.fillRect(-p.size/2,-p.size/2,p.size,p.size); }
   else if(p.shape==='heart'){ ctx.font=p.size+'px serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('❤',0,0); }
   else {
@@ -469,7 +483,7 @@ function drawShape(p){
 }
 function stepParticles(){
   particles=particles.filter(p=>p.life>0);
-  for(const p of particles){ p.x+=p.vx; p.y+=p.vy; p.vy+=0.18; p.life-=p.decay; drawShape(p); }
+  for(const p of particles){ p.x+=p.vx; p.y+=p.vy; p.vx*=p.d; p.vy=p.vy*p.d+p.g; p.life-=p.decay; drawShape(p); }
   floaters=floaters.filter(f=>f.life>0);
   for(const f of floaters){ f.y+=f.vy; f.x+=Math.sin(f.y/30+f.wob)*1.2; f.life-=0.008;
     ctx.globalAlpha=Math.min(1,f.life*2); ctx.font=f.size+'px serif';
